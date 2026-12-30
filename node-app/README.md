@@ -142,3 +142,17 @@ Uploaded chunks stream to disk and are appended durably outside database transac
 Production storage defaults to **`~/.gramaswaraj/news-media`**, outside Hostinger's versioned deployment directory and public web root. `NEWS_MEDIA_DIR` can override this with an **absolute, private, persistent directory writable by the Node app**. For this Hostinger account an example is `/home/u678299504/.gramaswaraj/news-media`. Development defaults to `var/news-media`. Back up this directory together with the MySQL database; a database-only backup does not contain these videos. No public static route exposes the directory.
 
 The browser sends one small request per chunk, so deployment request-size limits do not need to allow a single 1 GB body. JavaScript is required for large-video uploading; native form fallback still supports videos up to 10 MB. Image limits remain three JPG/PNG files, 5 MB each. Schema 11 adds private-upload and media-mapping tables and upgrades existing schema 6–10 deployments automatically.
+
+## Portal UI/UX redesign & public status lookup
+
+The entire registration portal, staff workspace, facilitator self-service portal, ID card screens, administration pages, training screens, and correction pages share the Gramaswaraj **Deep Navy (`#0C1B33`) + Electric Lime (`#E4FF3A`)** design system (`public/css/portal.css`, `public/js/portal.js`) aligned with `gramaswaraj.in`:
+
+- **CSP-safe Light/Dark theme toggle** persisted in `localStorage` with zero inline scripts.
+- **Self-hosted Malayalam font** (`public/fonts/NotoSansMalayalam-Regular.ttf`, OFL) served locally for consistent rendering under strict Content Security Policy.
+- **Bilingual display switcher** (`Both | EN | മലയാളം`) in the registration utility bar, preserving full bilingual server HTML.
+- **Enhanced 6-step registration wizard** with progress bar, clickable completed steps, live District → Block → Grama Panchayat match counts, drag-and-drop file uploads, 3:4 portrait crop sliders + direct drag-to-pan preview, inline validation with error scrolling, and unsaved-changes (`beforeunload`) guard.
+- **Privacy-safe public status lookup** at `/register/status/` (linked from `/register/` and `/register/complete/`):
+  - Requires an exact match on both normalized application reference (`GS-APP-...`) and registered 10-digit mobile number (`+91` / spaces stripped).
+  - Rate-limited via `budget` (`20` attempts per 15 minutes per IP) with CSRF protection.
+  - Returns only a minimal allowlist (reference number, status, submitted date, Grama Panchayat, district, and facilitator ID/validity if approved). Never exposes name, mobile, email, address, or documents.
+  - Generic `404` on any mismatch to prevent enumeration. Covered by automated HTTP tests in `test/registration.test.js`.
