@@ -53,8 +53,8 @@
       <label for="fac-status">Status</label>
       <select class="form-select" id="fac-status" name="status">
         <option value="">All statuses</option>
-        <% ['ACTIVE', 'EXPIRED', 'SUSPENDED', 'INACTIVE', 'REVOKED', 'REPLACED'].forEach(st => { %>
-          <option value="<%= st %>" <%= fState.status === st ? 'selected' : '' %>><%= st %></option>
+        <% [['ACTIVE','ACTIVE'],['EXPIRED','EXPIRED'],['SUSPENDED','SUSPENDED'],['INACTIVE','INACTIVE'],['REVOKED','REVOKED'],['REPLACED','REPLACED'],['LOGIN_APPROVED','Login approved'],['NO_LOGIN','No login yet']].forEach(([val, label]) => { %>
+          <option value="<%= val %>" <%= fState.status === val ? 'selected' : '' %>><%= label %></option>
         <% }) %>
       </select>
     </div>
