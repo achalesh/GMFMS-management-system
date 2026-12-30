@@ -1,14 +1,66 @@
 <%- include('header') %>
+<%
+  const hasFilters = filters && (filters.q || filters.district || filters.role || filters.status);
+  const totalCount = typeof total === 'number' ? total : rows.length;
+  const fState = filters || { q: '', district: '', role: '', status: '' };
+  const districtList = Array.isArray(districts) ? districts : [];
+%>
 <section class="gs-page-head">
   <div>
     <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>REGISTRY</p>
     <h1>Facilitator registry</h1>
-    <p class="gs-page-sub"><%= rows.length %> facilitators within your jurisdiction.</p>
+    <p class="gs-page-sub">
+      <% if (hasFilters) { %>
+        Showing <strong><%= rows.length %></strong> of <%= totalCount %> facilitators within your jurisdiction.
+      <% } else { %>
+        <%= totalCount %> facilitators within your jurisdiction.
+      <% } %>
+    </p>
   </div>
   <div class="gs-page-actions">
     <a class="gs-btn gs-btn-lime" href="/facilitators/cards/bulk/">Bulk download ID cards</a>
   </div>
 </section>
+
+<form method="get" action="/facilitators/" class="gs-filter-bar" role="search" aria-label="Search and filter facilitators">
+  <div class="report-filters flex-grow-1">
+    <div>
+      <label for="fac-q">Search</label>
+      <input class="form-control" id="fac-q" name="q" type="search" maxlength="100" value="<%= fState.q %>" placeholder="Name, ID, panchayat or district">
+    </div>
+    <div>
+      <label for="fac-district">District</label>
+      <select class="form-select" id="fac-district" name="district">
+        <option value="">All districts</option>
+        <% districtList.forEach(d => { %>
+          <option value="<%= d.code %>" <%= fState.district === d.code ? 'selected' : '' %>><%= d.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div>
+      <label for="fac-role">Role</label>
+      <select class="form-select" id="fac-role" name="role">
+        <option value="">All roles</option>
+        <% ['PRIMARY', 'ASSISTANT', 'ADDITIONAL'].forEach(role => { %>
+          <option value="<%= role %>" <%= fState.role === role ? 'selected' : '' %>><%= role %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div>
+      <label for="fac-status">Status</label>
+      <select class="form-select" id="fac-status" name="status">
+        <option value="">All statuses</option>
+        <% ['ACTIVE', 'EXPIRED', 'SUSPENDED', 'INACTIVE', 'REVOKED', 'REPLACED'].forEach(st => { %>
+          <option value="<%= st %>" <%= fState.status === st ? 'selected' : '' %>><%= st %></option>
+        <% }) %>
+      </select>
+    </div>
+  </div>
+  <div class="gs-filter-actions">
+    <button type="submit" class="gs-btn gs-btn-navy">Filter</button>
+    <a class="gs-btn gs-btn-ghost" href="/facilitators/">Reset</a>
+  </div>
+</form>
 
 <section class="gs-table-card">
   <div class="table-responsive">
@@ -40,7 +92,9 @@
       </tbody>
     </table>
     <% if (!rows.length) { %>
-      <div class="gs-empty-state">No facilitators yet.</div>
+      <div class="gs-empty-state">
+        <%= hasFilters ? 'No facilitators match your search or filters.' : 'No facilitators yet.' %>
+      </div>
     <% } %>
   </div>
 </section>
