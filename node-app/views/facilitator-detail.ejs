@@ -1,3 +1,157 @@
-<%- include('header') %><a href="/facilitators/">← Registry</a><section class="panel mt-3"><p class="eyebrow"><%= f.number %></p><h1><%= f.full_name %></h1><p><a href="/facilitators/<%= f.id %>/trainings/">Training and attendance history / പരിശീലന ഹാജർ വിവരങ്ങൾ</a></p><% if(can('accounts.manage')){ %><p><a class="btn btn-outline-primary" href="/facilitators/<%= f.id %>/login/">Allocate login / reset temporary password</a></p><% } %><% if(change){ %><p><a href="/applications/<%= f.application_id %>/">Open approved application / request corrections</a></p><% } %><p><a href="/facilitators/<%= f.id %>/cards/">Verification and ID cards</a></p><p><%= f.panchayat_name %> · <%= f.role %> · <strong><%= effectiveStatus(f) %></strong></p><p>Valid until <%= f.valid_until %><%= f.ended?' · Appointment ended':'' %></p><p>Appointment reference: <%= f.reference||'—' %></p><p><%= f.notes %></p></section>
-<% if(change&&!['REVOKED','REPLACED'].includes(f.status)){ %><section class="panel mt-4"><h2>Update facilitator</h2><p>Every change requires a reason and is recorded in the history.</p><form method="post"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="revision" value="<%= f.revision %>"><label for="action">Action</label><select class="form-select mb-3" name="action" id="action"><% [['details','Edit reference / notes'],['blood_group','Update blood group'],['suspend','Suspend'],['inactivate','Mark inactive'],['resign','Record resignation'],['revoke','Revoke permanently'],['reactivate','Reactivate'],['renew','Renew validity'],['transfer','Transfer panchayat'],['role','Change role']].forEach(([key,label])=>{ %><option value="<%= key %>"><%= label %></option><% }) %></select><label for="reason">Reason *</label><textarea class="form-control mb-3" name="reason" id="reason" maxlength="2000" required></textarea><label for="blood-group">Blood group (update blood group)</label><select class="form-select mb-3" name="blood_group" id="blood-group"><% ['','A+','A-','B+','B-','AB+','AB-','O+','O-'].forEach(group=>{ %><option value="<%= group %>" <%= f.blood_group===group?'selected':'' %>><%= group||'Not recorded' %></option><% }) %></select><label for="reference">Appointment reference (edit details)</label><input class="form-control mb-3" name="reference" id="reference" maxlength="150" value="<%= f.reference %>"><label for="notes">Notes (edit details)</label><textarea class="form-control mb-3" name="notes" id="notes" maxlength="2000"><%= f.notes %></textarea><label for="valid_until">New expiry (renewal)</label><input class="form-control mb-3" type="date" name="valid_until" id="valid_until"><label for="panchayat">Destination panchayat (transfer)</label><select class="form-select mb-3" name="panchayat" id="panchayat"><% locations.forEach(l=>{ %><option value="<%= l.code %>" <%= l.code===f.panchayat_code?'selected':'' %>><%= l.name %> — <%= l.district_code %></option><% }) %></select><label for="role">New role (role change)</label><select class="form-select mb-3" name="role" id="role"><% ['PRIMARY','ASSISTANT','ADDITIONAL'].forEach(role=>{ %><option <%= role===f.role?'selected':'' %>><%= role %></option><% }) %></select><button class="btn btn-primary">Save change</button></form></section>
-<% if(f.role==='PRIMARY'&&!f.ended&&candidates.length){ %><section class="panel mt-4"><h2>Replace primary facilitator</h2><p>The current identity becomes historical only if the replacement approval succeeds.</p><% candidates.forEach(c=>{ %><form method="post" class="mb-4"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="revision" value="<%= f.revision %>"><input type="hidden" name="action" value="replace"><input type="hidden" name="replacement_id" value="<%= c.id %>"><input type="hidden" name="application_revision" value="<%= c.revision %>"><p><a href="/applications/<%= c.id %>/"><%= c.number %> · <%= c.full_name %></a></p><label>Replacement reason *<textarea class="form-control" name="reason" maxlength="2000" required></textarea></label><label class="consent"><input type="checkbox" name="verified" required> I verified the candidate’s details, documents and consent.</label><label class="consent"><input type="checkbox" name="acknowledge"> I reviewed any duplicate warnings and explained the decision.</label><button class="btn btn-outline-danger">Replace with this applicant</button></form><% }) %></section><% } %><% } %><section class="panel mt-4"><h2>History</h2><p>Approved <%= new Date(f.approved_at).toISOString() %>.</p><% history.forEach(h=>{const changes=JSON.parse(h.snapshot); %><article class="mb-4"><strong><%= h.action %></strong> · <%= new Date(h.created_at).toISOString() %><p><%= h.reason %></p><p><%= changes.old.status %> → <%= changes.new.status %> · <%= changes.old.panchayat_code %> → <%= changes.new.panchayat_code %> · <%= changes.old.role %> → <%= changes.new.role %></p></article><% }) %></section><%- include('footer') %>
+<%- include('header') %>
+<a class="gs-btn gs-btn-ghost mb-3" href="/facilitators/">← Registry</a>
+
+<% const eff = effectiveStatus(f);
+const pill = eff === 'ACTIVE' ? 'is-approved' : eff === 'SUSPENDED' ? 'is-warn' : 'is-danger'; %>
+
+<section class="gs-card mb-4">
+  <div class="gs-page-head mb-3">
+    <div>
+      <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span><%= f.number %></p>
+      <h1><%= f.full_name %></h1>
+      <p class="gs-page-sub"><%= f.panchayat_name %> · <%= f.role %> · Valid until <%= f.valid_until %><%= f.ended ? ' · Appointment ended' : '' %></p>
+    </div>
+    <span class="gs-status-pill <%= pill %>"><%= eff %></span>
+  </div>
+
+  <div class="d-flex flex-wrap gap-2 mb-4">
+    <a class="gs-btn gs-btn-lime" href="/facilitators/<%= f.id %>/cards/">Verification and ID cards</a>
+    <a class="gs-btn gs-btn-navy" href="/facilitators/<%= f.id %>/trainings/">Training &amp; attendance / പരിശീലന ഹാജർ</a>
+    <% if (can('accounts.manage')) { %>
+      <a class="gs-btn gs-btn-ghost" href="/facilitators/<%= f.id %>/login/">Allocate login / reset password</a>
+    <% } %>
+    <% if (change) { %>
+      <a class="gs-btn gs-btn-ghost" href="/applications/<%= f.application_id %>/">Open application / corrections</a>
+    <% } %>
+  </div>
+
+  <div class="gs-review-card mb-0">
+    <dl class="gs-review-data">
+      <dt>Appointment reference</dt>
+      <dd><%= f.reference || '—' %></dd>
+      <dt>Notes</dt>
+      <dd><%= f.notes || '—' %></dd>
+    </dl>
+  </div>
+</section>
+
+<% if (change && !['REVOKED', 'REPLACED'].includes(f.status)) { %>
+  <section class="gs-card mb-4">
+    <h2 class="mb-1">Update facilitator</h2>
+    <p class="gs-muted-note mt-0">Every change requires a reason and is recorded in the history.</p>
+    <form method="post">
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <input type="hidden" name="revision" value="<%= f.revision %>">
+
+      <div class="gs-filter-grid mb-3">
+        <div>
+          <label for="action">Action</label>
+          <select class="form-select" name="action" id="action">
+            <% [['details','Edit reference / notes'],['blood_group','Update blood group'],['suspend','Suspend'],['inactivate','Mark inactive'],['resign','Record resignation'],['revoke','Revoke permanently'],['reactivate','Reactivate'],['renew','Renew validity'],['transfer','Transfer panchayat'],['role','Change role']].forEach(([key, label]) => { %>
+              <option value="<%= key %>"><%= label %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div>
+          <label for="blood-group">Blood group (update blood group)</label>
+          <select class="form-select" name="blood_group" id="blood-group">
+            <% ['','A+','A-','B+','B-','AB+','AB-','O+','O-'].forEach(group => { %>
+              <option value="<%= group %>" <%= f.blood_group === group ? 'selected' : '' %>><%= group || 'Not recorded' %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div>
+          <label for="role">New role (role change)</label>
+          <select class="form-select" name="role" id="role">
+            <% ['PRIMARY','ASSISTANT','ADDITIONAL'].forEach(role => { %>
+              <option <%= role === f.role ? 'selected' : '' %>><%= role %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+
+      <div class="gs-field-group">
+        <label for="reason">Reason *</label>
+        <textarea class="form-control" name="reason" id="reason" maxlength="2000" required></textarea>
+      </div>
+
+      <div class="gs-filter-grid mb-3">
+        <div>
+          <label for="reference">Appointment reference (edit details)</label>
+          <input class="form-control" name="reference" id="reference" maxlength="150" value="<%= f.reference %>">
+        </div>
+        <div>
+          <label for="valid_until">New expiry (renewal)</label>
+          <input class="form-control" type="date" name="valid_until" id="valid_until">
+        </div>
+        <div>
+          <label for="panchayat">Destination panchayat (transfer)</label>
+          <select class="form-select" name="panchayat" id="panchayat">
+            <% locations.forEach(l => { %>
+              <option value="<%= l.code %>" <%= l.code === f.panchayat_code ? 'selected' : '' %>><%= l.name %> — <%= l.district_code %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+
+      <div class="gs-field-group">
+        <label for="notes">Notes (edit details)</label>
+        <textarea class="form-control" name="notes" id="notes" maxlength="2000"><%= f.notes %></textarea>
+      </div>
+
+      <button class="gs-btn gs-btn-navy">Save change</button>
+    </form>
+  </section>
+
+  <% if (f.role === 'PRIMARY' && !f.ended && candidates.length) { %>
+    <section class="gs-card mb-4">
+      <h2 class="mb-1">Replace primary facilitator</h2>
+      <p class="gs-muted-note mt-0">The current identity becomes historical only if the replacement approval succeeds.</p>
+      <% candidates.forEach(c => { %>
+        <div class="gs-review-card">
+          <form method="post">
+            <input type="hidden" name="csrf" value="<%= csrf %>">
+            <input type="hidden" name="revision" value="<%= f.revision %>">
+            <input type="hidden" name="action" value="replace">
+            <input type="hidden" name="replacement_id" value="<%= c.id %>">
+            <input type="hidden" name="application_revision" value="<%= c.revision %>">
+            <p><a class="gs-table-link" href="/applications/<%= c.id %>/"><%= c.number %> · <%= c.full_name %></a></p>
+            <div class="gs-field-group">
+              <label>Replacement reason *</label>
+              <textarea class="form-control" name="reason" maxlength="2000" required></textarea>
+            </div>
+            <label class="gs-consent-card">
+              <input type="checkbox" name="verified" required>
+              <span>I verified the candidate’s details, documents and consent.</span>
+            </label>
+            <label class="gs-consent-card">
+              <input type="checkbox" name="acknowledge">
+              <span>I reviewed any duplicate warnings and explained the decision.</span>
+            </label>
+            <button class="gs-btn gs-btn-danger-outline mt-2">Replace with this applicant</button>
+          </form>
+        </div>
+      <% }) %>
+    </section>
+  <% } %>
+<% } %>
+
+<section class="gs-card">
+  <h2 class="mb-1">History</h2>
+  <p class="gs-muted-note mt-0">Approved <%= new Date(f.approved_at).toISOString() %></p>
+  <ol class="gs-timeline mb-0">
+    <% history.forEach(h => {
+      const changes = JSON.parse(h.snapshot);
+    %>
+      <li class="is-done">
+        <span class="gs-timeline-dot">✓</span>
+        <div>
+          <strong><%= h.action %></strong> · <span class="gs-muted-note"><%= new Date(h.created_at).toISOString() %></span><br>
+          <span><%= h.reason %></span><br>
+          <span class="gs-muted-note"><%= changes.old.status %> → <%= changes.new.status %> · <%= changes.old.panchayat_code %> → <%= changes.new.panchayat_code %> · <%= changes.old.role %> → <%= changes.new.role %></span>
+        </div>
+      </li>
+    <% }) %>
+  </ol>
+</section>
+<%- include('footer') %>

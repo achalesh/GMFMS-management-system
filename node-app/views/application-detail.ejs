@@ -1,4 +1,241 @@
-<%- include('header') %><a href="/applications/">← Applications</a><section class="panel mt-3"><p class="eyebrow"><%= application.number %> · <%= application.status.replaceAll('_',' ') %></p><h1><%= application.full_name %></h1><p><%= application.panchayat_name %></p><% if(facilitator){ %><div class="alert alert-success">Approved as <strong><%= facilitator.number %></strong> (<%= facilitator.role %>), valid until <%= facilitator.valid_until %>.</div><% } %><% if(warnings){ %><div class="alert alert-warning"><%= warnings %> possible duplicate application(s) found by mobile, email, or matching name and panchayat. Review the records before approval.</div><% } %><% [2,3,4].forEach(step=>{ %><dl class="review-data"><% fields[step].forEach(f=>{if(step===2&&!canContacts&&!['full_name','name_ml'].includes(f.name))return;const value=application.data[step][f.name]; %><dt><%= f.label %></dt><dd><%= Array.isArray(value)?value.join(', '):value||'—' %></dd><% }) %></dl><% }) %><% if(canContacts){ %><h2>Private files</h2><div class="private-file-previews"><% uploads.forEach(u=>{const url='/applications/'+application.id+'/files/'+u.slot;const label=u.slot.replace('doc_',''); %><div class="private-file"><p><a href="<%= url %>">Download <%= label %></a></p><% if(['photo','recommendation','doc_recommendation'].includes(u.slot)){ %><% if(u.mime==='application/pdf'){ %><iframe class="private-document-preview" width="240" height="300" src="<%= url %>?preview=1#toolbar=0&navpanes=0" title="Recommendation letter preview" loading="lazy"></iframe><% }else{ %><a href="<%= url %>?preview=1" target="_blank" rel="noopener"><img class="private-image-preview" width="160" height="200" src="<%= url %>?preview=1" alt="<%= label %> preview" loading="lazy"></a><% } %><% } %></div><% }) %></div><h2>Recorded consent</h2><p>Version <%= application.data.consent.version %>, recorded <%= new Date(application.data.consent.at).toISOString() %>.</p><% Object.entries(catalog.CONSENT).forEach(([key,label])=>{const name=['accuracy','processing'].includes(key)?key:'public_'+key; %><p><strong><%= application.data.consent[name]?'Yes':'No' %></strong> — <%= label %></p><% }) %><% } %></section>
-<% if(application.status==='SUBMITTED'&&canReview||application.status==='UNDER_REVIEW'&&canApprove){ %><section class="panel mt-4"><h2>Review action</h2><form method="post"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="revision" value="<%= application.revision %>"><% if(application.status==='SUBMITTED'){ %><button class="btn btn-primary" name="action" value="start_review">Start review</button><% }else{ %><label for="reason">Decision reason (required for rejection or duplicate approval)</label><textarea class="form-control mb-3" id="reason" name="reason" maxlength="2000" rows="3"></textarea><label for="role">Appointment role</label><select class="form-select mb-3" name="role" id="role"><option>PRIMARY</option><option>ASSISTANT</option><option>ADDITIONAL</option></select><label class="consent"><input type="checkbox" name="verified"> I have verified the application details, documents and consent.</label><% if(warnings){ %><label class="consent"><input type="checkbox" name="acknowledge"> I reviewed the duplicate warnings and explained my decision.</label><% } %><button class="btn btn-primary mt-3" name="action" value="approve">Approve appointment</button> <button class="btn btn-outline-danger mt-3" name="action" value="reject">Reject application</button><% } %></form></section><% } %>
-<% if(approvedCorrection){ %><section class="panel mt-4"><h2>Approved facilitator corrections</h2><p>State: <%= approvedCorrection.state %>. The application reference, facilitator ID and ID card number are preserved. Existing approved details stay active until these changes are approved.</p><% if(approvedCorrection.state==='SUBMITTED'&&canContacts){const proposed=JSON.parse(approvedCorrection.payload),changes=JSON.parse(approvedCorrection.changed); %><table class="table"><thead><tr><th>Field</th><th>Current approved value</th><th>Proposed value</th></tr></thead><tbody><% changes.forEach(key=>{const specs=Object.values(fields).flat(),spec=specs.find(f=>f.name===key);const oldValue=[2,3,4].map(step=>application.data[step]?.[key]).find(v=>v!==undefined),newValue=[2,3,4].map(step=>proposed[step]?.[key]).find(v=>v!==undefined); %><tr><td><%= spec?.label||key %></td><td><%= Array.isArray(oldValue)?oldValue.join(', '):oldValue||'File' %></td><td><% if(!spec){ %><a href="/applications/<%= application.id %>/approved-correction/files/<%= key %>">Download proposed file</a><% }else{ %><%= Array.isArray(newValue)?newValue.join(', '):newValue||'—' %><% } %></td></tr><% }) %></tbody></table><% if(canApprove){ %><form method="post" action="/applications/<%= application.id %>/approved-correction/"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="revision" value="<%= application.revision %>"><input type="hidden" name="correction_id" value="<%= approvedCorrection.id %>"><label>Decision reason *<textarea class="form-control" name="reason" required maxlength="2000"></textarea></label><label class="consent"><input type="checkbox" name="verified"> I verified the corrected details and files.</label><button class="btn btn-primary" name="action" value="approve">Approve corrections — keep numbers</button> <button class="btn btn-outline-danger" name="action" value="reject">Reject corrections — keep approved details</button></form><% } %><% } %></section><% } %>
-<section class="panel mt-4"><h2>Review history</h2><% events.forEach(e=>{ %><p><strong><%= e.action.replaceAll('_',' ') %></strong> · <%= new Date(e.created_at).toISOString() %><br><%= e.from_status %> → <%= e.to_status %><br><%= e.reason %></p><% }) %><% if(!events.length){ %><p>No review actions yet.</p><% } %></section><% if(canReview&&['UNDER_REVIEW','CORRECTION_REQUIRED','APPROVED'].includes(application.status)){ %><section class="panel mt-4"><h2>Applicant corrections</h2><form method="post" action="/applications/<%= application.id %>/correction/"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="revision" value="<%= application.revision %>"><label for="correction-reason">Instructions / reason *</label><textarea class="form-control mb-3" name="reason" id="correction-reason" maxlength="2000" required></textarea><% if(application.status==='UNDER_REVIEW'||application.status==='APPROVED'&&!approvedCorrection){ %><fieldset><legend class="fs-6">Fields the applicant may correct</legend><div class="choices"><% correctionChoices.forEach(([key,label])=>{ %><label><input type="checkbox" name="allowed_fields" value="<%= key %>"><%= label %></label><% }) %></div></fieldset><button class="btn btn-primary mt-3" name="action" value="request_correction">Create correction link</button><% }else{ %><% if(!approvedCorrection||approvedCorrection.state==='OPEN'){ %><button class="btn btn-primary" name="action" value="renew_correction">Renew correction link</button><% } %> <button class="btn btn-outline-secondary" name="action" value="cancel_correction">Cancel correction request</button><% } %></form></section><% } %><% if(canDelete){ %><section class="panel mt-4"><h2>Permanent deletion</h2><p>Super Admin only. Deleted contact details become available for registration again.</p><a class="btn btn-outline-danger" href="/applications/<%= application.id %>/delete/">Delete rejected application</a></section><% } %><%- include('footer') %>
+<%- include('header') %>
+<a class="gs-btn gs-btn-ghost mb-3" href="/applications/">← Applications</a>
+
+<% const st = application.status;
+const pill = st === 'APPROVED' ? 'is-approved' : st === 'SUBMITTED' ? 'is-submitted' : st === 'UNDER_REVIEW' ? 'is-review' : st === 'REJECTED' || st === 'WITHDRAWN' ? 'is-danger' : 'is-warn'; %>
+
+<section class="gs-card mb-4">
+  <div class="gs-page-head mb-3">
+    <div>
+      <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span><%= application.number %></p>
+      <h1><%= application.full_name %></h1>
+      <p class="gs-page-sub"><%= application.panchayat_name %></p>
+    </div>
+    <span class="gs-status-pill <%= pill %>"><%= st.replaceAll('_', ' ') %></span>
+  </div>
+
+  <% if (facilitator) { %>
+    <div class="gs-alert gs-alert-info">Approved as <strong><%= facilitator.number %></strong> (<%= facilitator.role %>), valid until <%= facilitator.valid_until %>.</div>
+  <% } %>
+  <% if (warnings) { %>
+    <div class="gs-alert gs-alert-warn"><%= warnings %> possible duplicate application(s) found by mobile, email, or matching name and panchayat. Review the records before approval.</div>
+  <% } %>
+
+  <% [2, 3, 4].forEach(step => { %>
+    <div class="gs-review-card">
+      <dl class="gs-review-data">
+        <% fields[step].forEach(f => {
+          if (step === 2 && !canContacts && !['full_name', 'name_ml'].includes(f.name)) return;
+          const value = application.data[step][f.name];
+        %>
+          <dt><%= f.label %></dt>
+          <dd><%= Array.isArray(value) ? value.join(', ') : value || '—' %></dd>
+        <% }) %>
+      </dl>
+    </div>
+  <% }) %>
+
+  <% if (canContacts) { %>
+    <div class="gs-review-card">
+      <div class="gs-review-card-head">
+        <h2>Private files</h2>
+      </div>
+      <div class="private-file-previews">
+        <% uploads.forEach(u => {
+          const url = '/applications/' + application.id + '/files/' + u.slot;
+          const label = u.slot.replace('doc_', '');
+        %>
+          <div class="private-file">
+            <p><a class="gs-file-chip" href="<%= url %>">Download <%= label %></a></p>
+            <% if (['photo', 'recommendation', 'doc_recommendation'].includes(u.slot)) { %>
+              <% if (u.mime === 'application/pdf') { %>
+                <iframe class="private-document-preview" width="240" height="300" src="<%= url %>?preview=1#toolbar=0&navpanes=0" title="Recommendation letter preview" loading="lazy"></iframe>
+              <% } else { %>
+                <a href="<%= url %>?preview=1" target="_blank" rel="noopener"><img class="private-image-preview" width="160" height="200" src="<%= url %>?preview=1" alt="<%= label %> preview" loading="lazy"></a>
+              <% } %>
+            <% } %>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+
+    <div class="gs-review-card mb-0">
+      <div class="gs-review-card-head">
+        <h2>Recorded consent</h2>
+        <span class="gs-badge gs-badge-optional">v<%= application.data.consent.version %></span>
+      </div>
+      <p class="gs-muted-note mt-0">Recorded <%= new Date(application.data.consent.at).toISOString() %></p>
+      <% Object.entries(catalog.CONSENT).forEach(([key, label]) => {
+        const name = ['accuracy', 'processing'].includes(key) ? key : 'public_' + key;
+      %>
+        <p class="mb-2">
+          <span class="gs-status-pill <%= application.data.consent[name] ? 'is-approved' : 'is-danger' %>"><%= application.data.consent[name] ? 'Yes' : 'No' %></span>
+          <span class="ms-2"><%= label %></span>
+        </p>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+
+<% if (application.status === 'SUBMITTED' && canReview || application.status === 'UNDER_REVIEW' && canApprove) { %>
+  <section class="gs-card mb-4">
+    <h2 class="mb-3">Review action</h2>
+    <form method="post">
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <input type="hidden" name="revision" value="<%= application.revision %>">
+      <% if (application.status === 'SUBMITTED') { %>
+        <button class="gs-btn gs-btn-lime" name="action" value="start_review">Start review</button>
+      <% } else { %>
+        <div class="gs-field-group">
+          <label for="reason">Decision reason (required for rejection or duplicate approval)</label>
+          <textarea class="form-control" id="reason" name="reason" maxlength="2000" rows="3"></textarea>
+        </div>
+        <div class="gs-field-group">
+          <label for="role">Appointment role</label>
+          <select class="form-select" name="role" id="role">
+            <option>PRIMARY</option>
+            <option>ASSISTANT</option>
+            <option>ADDITIONAL</option>
+          </select>
+        </div>
+        <label class="gs-consent-card">
+          <input type="checkbox" name="verified">
+          <span>I have verified the application details, documents and consent.</span>
+        </label>
+        <% if (warnings) { %>
+          <label class="gs-consent-card">
+            <input type="checkbox" name="acknowledge">
+            <span>I reviewed the duplicate warnings and explained my decision.</span>
+          </label>
+        <% } %>
+        <div class="d-flex flex-wrap gap-3 mt-3">
+          <button class="gs-btn gs-btn-lime" name="action" value="approve">Approve appointment</button>
+          <button class="gs-btn gs-btn-danger-outline" name="action" value="reject">Reject application</button>
+        </div>
+      <% } %>
+    </form>
+  </section>
+<% } %>
+
+<% if (approvedCorrection) { %>
+  <section class="gs-card mb-4">
+    <div class="gs-review-card-head">
+      <h2>Approved facilitator corrections</h2>
+      <span class="gs-status-pill is-review"><%= approvedCorrection.state %></span>
+    </div>
+    <p class="gs-muted-note mt-0">The application reference, facilitator ID and ID card number are preserved. Existing approved details stay active until these changes are approved.</p>
+    <% if (approvedCorrection.state === 'SUBMITTED' && canContacts) {
+      const proposed = JSON.parse(approvedCorrection.payload);
+      const changes = JSON.parse(approvedCorrection.changed);
+    %>
+      <div class="table-responsive mb-3">
+        <table class="table gs-table">
+          <thead>
+            <tr>
+              <th>Field</th>
+              <th>Current approved value</th>
+              <th>Proposed value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% changes.forEach(key => {
+              const specs = Object.values(fields).flat();
+              const spec = specs.find(f => f.name === key);
+              const oldValue = [2, 3, 4].map(step => application.data[step]?.[key]).find(v => v !== undefined);
+              const newValue = [2, 3, 4].map(step => proposed[step]?.[key]).find(v => v !== undefined);
+            %>
+              <tr>
+                <td><strong><%= spec?.label || key %></strong></td>
+                <td><%= Array.isArray(oldValue) ? oldValue.join(', ') : oldValue || 'File' %></td>
+                <td><% if (!spec) { %><a class="gs-file-chip" href="/applications/<%= application.id %>/approved-correction/files/<%= key %>">Download proposed file</a><% } else { %><%= Array.isArray(newValue) ? newValue.join(', ') : newValue || '—' %><% } %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+      <% if (canApprove) { %>
+        <form method="post" action="/applications/<%= application.id %>/approved-correction/">
+          <input type="hidden" name="csrf" value="<%= csrf %>">
+          <input type="hidden" name="revision" value="<%= application.revision %>">
+          <input type="hidden" name="correction_id" value="<%= approvedCorrection.id %>">
+          <div class="gs-field-group">
+            <label>Decision reason *</label>
+            <textarea class="form-control" name="reason" required maxlength="2000"></textarea>
+          </div>
+          <label class="gs-consent-card">
+            <input type="checkbox" name="verified">
+            <span>I verified the corrected details and files.</span>
+          </label>
+          <div class="d-flex flex-wrap gap-3 mt-3">
+            <button class="gs-btn gs-btn-lime" name="action" value="approve">Approve corrections — keep numbers</button>
+            <button class="gs-btn gs-btn-danger-outline" name="action" value="reject">Reject corrections — keep approved details</button>
+          </div>
+        </form>
+      <% } %>
+    <% } %>
+  </section>
+<% } %>
+
+<section class="gs-card mb-4">
+  <h2 class="mb-3">Review history</h2>
+  <% if (events.length) { %>
+    <ol class="gs-timeline mb-0">
+      <% events.forEach(e => { %>
+        <li class="is-done">
+          <span class="gs-timeline-dot">✓</span>
+          <div>
+            <strong><%= e.action.replaceAll('_', ' ') %></strong> · <span class="gs-muted-note"><%= new Date(e.created_at).toISOString() %></span><br>
+            <span><%= e.from_status %> → <%= e.to_status %></span>
+            <% if (e.reason) { %><br><span class="gs-muted-note"><%= e.reason %></span><% } %>
+          </div>
+        </li>
+      <% }) %>
+    </ol>
+  <% } else { %>
+    <div class="gs-empty-state">No review actions yet.</div>
+  <% } %>
+</section>
+
+<% if (canReview && ['UNDER_REVIEW', 'CORRECTION_REQUIRED', 'APPROVED'].includes(application.status)) { %>
+  <section class="gs-card mb-4">
+    <h2 class="mb-3">Applicant corrections</h2>
+    <form method="post" action="/applications/<%= application.id %>/correction/">
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <input type="hidden" name="revision" value="<%= application.revision %>">
+      <div class="gs-field-group">
+        <label for="correction-reason">Instructions / reason *</label>
+        <textarea class="form-control" name="reason" id="correction-reason" maxlength="2000" required></textarea>
+      </div>
+      <% if (application.status === 'UNDER_REVIEW' || application.status === 'APPROVED' && !approvedCorrection) { %>
+        <fieldset class="mb-3">
+          <legend>Fields the applicant may correct</legend>
+          <div class="gs-choices">
+            <% correctionChoices.forEach(([key, label]) => { %>
+              <label class="gs-choice-card">
+                <input type="checkbox" name="allowed_fields" value="<%= key %>">
+                <span><%= label %></span>
+              </label>
+            <% }) %>
+          </div>
+        </fieldset>
+        <button class="gs-btn gs-btn-navy" name="action" value="request_correction">Create correction link</button>
+      <% } else { %>
+        <div class="d-flex flex-wrap gap-3">
+          <% if (!approvedCorrection || approvedCorrection.state === 'OPEN') { %>
+            <button class="gs-btn gs-btn-navy" name="action" value="renew_correction">Renew correction link</button>
+          <% } %>
+          <button class="gs-btn gs-btn-ghost" name="action" value="cancel_correction">Cancel correction request</button>
+        </div>
+      <% } %>
+    </form>
+  </section>
+<% } %>
+
+<% if (canDelete) { %>
+  <section class="gs-card">
+    <h2 class="mb-2">Permanent deletion</h2>
+    <p class="gs-muted-note mt-0">Super Admin only. Deleted contact details become available for registration again.</p>
+    <a class="gs-btn gs-btn-danger-outline" href="/applications/<%= application.id %>/delete/">Delete rejected application</a>
+  </section>
+<% } %>
+<%- include('footer') %>
