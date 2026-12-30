@@ -16,6 +16,18 @@ export const backBgPath=fileURLToPath(new URL('../assets/cards/media-back-bg.png
 
 export const qrPng=url=>QRCode.toBuffer(url,{type:'png',width:600,margin:2,errorCorrectionLevel:'M'});
 
+export function text(doc,value,x,y,width,height,size=8,color='#163747'){
+ const runs=word=>word.split(/([\u0d00-\u0d7f\u200c\u200d]+)/u).filter(Boolean).map(v=>({value:v,font:/[\u0d00-\u0d7f]/u.test(v)?'CardText':'Latin'}));
+ const words=String(value).split(/\s+/u).filter(Boolean).map(runs);
+ for(const word of words)for(const run of word){doc.font(run.font);for(const ch of run.value)if(!/[\u200c\u200d]/u.test(ch)&&!doc._font.font.hasGlyphForCodePoint(ch.codePointAt(0)))throw new FormError('A card field uses unsupported characters. Configure a suitable card font before issuing.');}
+ for(let pts=size;pts>=size-2;pts-=0.5){doc.fontSize(pts);const lines=[[]];let used=0,bad=false;doc.font('Latin');const space=doc.widthOfString(' '),leading=pts*1.35;
+  for(const word of words){let w=0;for(const run of word){doc.font(run.font);w+=doc.widthOfString(run.value);}if(w>width){bad=true;break;}if(used&&used+space+w>width){lines.push([]);used=0;}lines.at(-1).push({word,width:w});used+=(used?space:0)+w;}
+  if(bad||lines.length*leading>height)continue;
+  lines.forEach((line,i)=>{let left=x;for(const item of line){for(const run of item.word){doc.font(run.font).fontSize(pts).fillColor(color).text(run.value,left,y+i*leading,{lineBreak:false});left+=doc.widthOfString(run.value);}left+=space;}});return;
+ }
+ throw new FormError('Card text does not fit the print area. Use a shorter printable name or location.');
+}
+
 function drawTextFit(doc,value,x,y,size,maxWidth,color='#161616',align='left',font='Barlow'){
  const str=String(value||'').trim();
  if(!str)return;
