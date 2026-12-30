@@ -48,7 +48,7 @@ function drawFront(doc,s,portrait){
  doc.image(frontBgPath,0,0,{width:cardWidth,height:cardHeight});
 
  // White cover over template name/designation area (exact ID Studio coords)
- doc.rect(156*sx,603*sy,383*sx,92*sy).fill('#FFFFFF');
+ doc.rect(156*sx,602*sy,383*sx,91*sy).fill('#FFFFFF');
 
  // Rounded portrait photo frame (x=237, y=313, w=223, h=286, r=22)
  doc.save();
@@ -56,14 +56,14 @@ function drawFront(doc,s,portrait){
  doc.image(portrait,237*sx,313*sy,{cover:[223*sx,286*sy],align:'center',valign:'center'});
  doc.restore();
 
- // Name & Designation (exact ID Studio colors #391780 / #36177e, centered at x=348)
- drawTextFit(doc,(s.name||'').toUpperCase(),348*sx,643*sy,42*sy,370*sx,'#391780','center','Barlow');
+ // Name, Designation & ID cleanly inside white band above blue strip (zero overlap)
+ drawTextFit(doc,(s.name||'').toUpperCase(),348*sx,633*sy,38*sy,370*sx,'#391780','center','Barlow');
  const designation=s.designation||'MEDIA FACILITATOR';
- drawTextFit(doc,designation,348*sx,680*sy,33*sy,370*sx,'#36177e','center','Barlow');
+ drawTextFit(doc,designation,348*sx,662*sy,27*sy,370*sx,'#36177e','center','Barlow');
 
- // Subtle ID line below designation when space permits
+ // Subtle ID line cleanly above the blue association banner
  if(s.number){
-  drawTextFit(doc,s.number,348*sx,706*sy,19*sy,340*sx,'#0F6FA8','center','Barlow');
+  drawTextFit(doc,s.number,348*sx,684*sy,18*sy,340*sx,'#0F6FA8','center','Barlow');
  }
 
  if(s.preview){
