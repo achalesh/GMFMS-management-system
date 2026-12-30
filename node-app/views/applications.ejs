@@ -1,7 +1,72 @@
-<%- include('header') %><h1>Applications</h1><p><%= rows.length %> applications within your jurisdiction.</p><form method="get" action="/applications/" class="panel">
-<div class="form-grid">
-<label>Status<select name="status"><% [['all','All statuses'],['submitted','Submitted'],['approved','Approved'],['other','Other']].forEach(([value,label])=>{ %><option value="<%= value %>" <%= statusGroup===value?'selected':'' %>><%= label %></option><% }) %></select></label>
-<label>Sort by<select name="sort"><% sortOptions.forEach(([value,label])=>{ %><option value="<%= value %>" <%= sort===value?'selected':'' %>><%= label %></option><% }) %></select></label>
-<label>Order<select name="direction"><option value="asc" <%= direction==='asc'?'selected':'' %>>Ascending (A–Z / oldest first)</option><option value="desc" <%= direction==='desc'?'selected':'' %>>Descending (Z–A / newest first)</option></select></label>
-</div><button type="submit" class="button">Apply</button> <a href="/applications/">Reset</a>
-</form><div class="panel table-responsive"><table class="table"><thead><tr><th>Reference</th><th>Name</th><th>Panchayat</th><th>Status</th></tr></thead><tbody><% rows.forEach(a=>{ %><tr><td><a href="/applications/<%= a.id %>/"><%= a.number %></a></td><td><%= a.full_name %></td><td><%= a.panchayat_name %></td><td><%= a.status.replaceAll('_',' ') %></td></tr><% }) %></tbody></table><% if(!rows.length){ %><p>No applications match this selection.</p><% } %></div><%- include('footer') %>
+<%- include('header') %>
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>APPLICATIONS</p>
+    <h1>Applications</h1>
+    <p class="gs-page-sub"><%= rows.length %> applications within your jurisdiction.</p>
+  </div>
+</section>
+
+<form method="get" action="/applications/" class="gs-filter-bar">
+  <div class="gs-filter-grid">
+    <div class="gs-field-group m-0">
+      <label for="app-status">Status</label>
+      <select class="form-select" id="app-status" name="status">
+        <% [['all','All statuses'],['submitted','Submitted'],['approved','Approved'],['other','Other']].forEach(([value,label]) => { %>
+          <option value="<%= value %>" <%= statusGroup === value ? 'selected' : '' %>><%= label %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="gs-field-group m-0">
+      <label for="app-sort">Sort by</label>
+      <select class="form-select" id="app-sort" name="sort">
+        <% sortOptions.forEach(([value,label]) => { %>
+          <option value="<%= value %>" <%= sort === value ? 'selected' : '' %>><%= label %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="gs-field-group m-0">
+      <label for="app-direction">Order</label>
+      <select class="form-select" id="app-direction" name="direction">
+        <option value="asc" <%= direction === 'asc' ? 'selected' : '' %>>Ascending (A–Z / oldest first)</option>
+        <option value="desc" <%= direction === 'desc' ? 'selected' : '' %>>Descending (Z–A / newest first)</option>
+      </select>
+    </div>
+  </div>
+  <div class="gs-filter-actions">
+    <button type="submit" class="gs-btn gs-btn-navy">Apply</button>
+    <a class="gs-btn gs-btn-ghost" href="/applications/">Reset</a>
+  </div>
+</form>
+
+<section class="gs-table-card">
+  <div class="table-responsive">
+    <table class="table gs-table">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Name</th>
+          <th>Panchayat</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(a => {
+          const st = a.status;
+          const pill = st === 'APPROVED' ? 'is-approved' : st === 'SUBMITTED' ? 'is-submitted' : st === 'UNDER_REVIEW' ? 'is-review' : st === 'REJECTED' || st === 'WITHDRAWN' ? 'is-danger' : 'is-warn';
+        %>
+          <tr>
+            <td><a class="gs-table-link" href="/applications/<%= a.id %>/"><%= a.number %></a></td>
+            <td><strong><%= a.full_name %></strong></td>
+            <td><%= a.panchayat_name %></td>
+            <td><span class="gs-status-pill <%= pill %>"><%= st.replaceAll('_', ' ') %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %>
+      <div class="gs-empty-state">No applications match this selection.</div>
+    <% } %>
+  </div>
+</section>
+<%- include('footer') %>

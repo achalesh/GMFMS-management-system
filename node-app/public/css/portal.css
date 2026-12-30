@@ -1840,3 +1840,306 @@ html[data-theme="dark"] .gs-range {
 html[data-theme="dark"] .gs-field-error {
   color: #FDA29B;
 }
+
+/* ==========================================================================
+   Phase 2: Staff Workspace (Dashboard, Applications, Facilitators)
+   ========================================================================== */
+
+.gs-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  margin-bottom: 1.75rem;
+}
+
+.gs-page-head .gs-eyebrow {
+  margin-bottom: 0.65rem;
+}
+
+.gs-page-head h1 {
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 800;
+  color: var(--gs-heading);
+  margin: 0 0 0.25rem;
+  line-height: 1.25;
+}
+
+.gs-page-sub {
+  margin: 0;
+  color: var(--gs-muted);
+  font-size: 0.94rem;
+}
+
+.gs-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.gs-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.gs-kpi-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--gs-card);
+  border: 1px solid var(--gs-border);
+  border-radius: var(--gs-radius-lg);
+  padding: 1.25rem 1.35rem;
+  box-shadow: var(--gs-shadow);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.gs-kpi-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  background: var(--gs-border);
+}
+
+.gs-kpi-card.is-accent::before {
+  background: var(--gs-lime);
+}
+
+.gs-kpi-card.is-warn::before {
+  background: #F59E0B;
+}
+
+.gs-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--gs-shadow-lg);
+}
+
+.gs-kpi-value {
+  display: block;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: var(--gs-heading);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.gs-kpi-label {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gs-muted);
+}
+
+.gs-muted-note {
+  font-size: 0.82rem;
+  color: var(--gs-muted);
+  margin: 0.5rem 0 1.5rem;
+}
+
+.gs-filter-bar {
+  background: var(--gs-card);
+  border: 1px solid var(--gs-border);
+  border-radius: var(--gs-radius-xl);
+  padding: 1.25rem 1.4rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--gs-shadow);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.gs-filter-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(160px, 1fr));
+  gap: 0.9rem;
+}
+
+.gs-filter-bar label {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--gs-heading);
+  margin-bottom: 0.35rem;
+}
+
+.gs-filter-bar .form-select {
+  background-color: var(--gs-input-bg);
+  color: var(--gs-body);
+  border: 1.5px solid var(--gs-border);
+  border-radius: var(--gs-radius-sm);
+  min-height: 42px;
+  font-size: 0.88rem;
+}
+
+.gs-filter-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.gs-table-card {
+  background: var(--gs-card);
+  border: 1px solid var(--gs-border);
+  border-radius: var(--gs-radius-xl);
+  padding: 1.35rem;
+  box-shadow: var(--gs-shadow);
+}
+
+.gs-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.gs-table-head h2 {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--gs-heading);
+  margin: 0;
+}
+
+.gs-table {
+  margin: 0;
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--gs-body);
+  --bs-table-border-color: var(--gs-border-soft);
+}
+
+.gs-table thead th {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gs-muted);
+  border-bottom: 2px solid var(--gs-border);
+  padding: 0.75rem 0.85rem;
+  white-space: nowrap;
+}
+
+.gs-table tbody td {
+  padding: 0.85rem;
+  vertical-align: middle;
+  font-size: 0.9rem;
+}
+
+.gs-table tbody tr:hover {
+  background: rgba(12, 27, 51, 0.03);
+}
+
+html[data-theme="dark"] .gs-table tbody tr:hover {
+  background: rgba(228, 255, 58, 0.06);
+}
+
+.gs-table-link {
+  font-weight: 800;
+  color: var(--gs-link);
+  text-decoration: none;
+}
+
+.gs-table-link:hover {
+  text-decoration: underline;
+}
+
+.gs-status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--gs-radius-pill);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.gs-status-pill.is-approved {
+  background: rgba(14, 124, 91, 0.14);
+  color: #065F46;
+}
+
+.gs-status-pill.is-submitted {
+  background: rgba(12, 27, 51, 0.1);
+  color: #0C1B33;
+}
+
+.gs-status-pill.is-review {
+  background: rgba(27, 54, 93, 0.14);
+  color: #1B365D;
+}
+
+.gs-status-pill.is-warn {
+  background: rgba(245, 158, 11, 0.16);
+  color: #92400E;
+}
+
+.gs-status-pill.is-danger {
+  background: rgba(227, 27, 35, 0.12);
+  color: #991B1B;
+}
+
+html[data-theme="dark"] .gs-status-pill.is-approved {
+  background: rgba(52, 211, 153, 0.18);
+  color: #A7F3D0;
+}
+
+html[data-theme="dark"] .gs-status-pill.is-submitted,
+html[data-theme="dark"] .gs-status-pill.is-review {
+  background: rgba(228, 255, 58, 0.16);
+  color: var(--gs-lime);
+}
+
+html[data-theme="dark"] .gs-status-pill.is-warn {
+  background: rgba(251, 191, 36, 0.2);
+  color: #FDE68A;
+}
+
+html[data-theme="dark"] .gs-status-pill.is-danger {
+  background: rgba(248, 113, 113, 0.2);
+  color: #FECACA;
+}
+
+.gs-empty-state {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  color: var(--gs-muted);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 960px) {
+  .gs-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gs-filter-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .gs-kpi-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.7rem;
+  }
+  .gs-kpi-card {
+    padding: 1rem;
+  }
+  .gs-kpi-value {
+    font-size: 1.45rem;
+  }
+  .gs-filter-bar,
+  .gs-table-card {
+    padding: 1rem;
+  }
+  .gs-filter-actions {
+    width: 100%;
+  }
+  .gs-filter-actions .gs-btn {
+    flex: 1;
+  }
+}

@@ -253,6 +253,7 @@
     });
 
     wizardForm.addEventListener('submit', function () {
+      isDirty = false;
       var btn = wizardForm.querySelector('button[type="submit"]');
       if (btn && !btn.dataset.submitting) {
         btn.dataset.submitting = '1';
@@ -265,6 +266,16 @@
           btn.removeAttribute('aria-busy');
         }, 6000);
       }
+    });
+
+    // Warn before leaving if the applicant edited fields without saving
+    var isDirty = false;
+    wizardForm.addEventListener('input', function () { isDirty = true; });
+    wizardForm.addEventListener('change', function () { isDirty = true; });
+    window.addEventListener('beforeunload', function (e) {
+      if (!isDirty) return;
+      e.preventDefault();
+      e.returnValue = '';
     });
   }
 

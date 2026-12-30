@@ -1,1 +1,47 @@
-<%- include('header') %><h1>Facilitator registry</h1><p><a class="btn btn-primary" href="/facilitators/cards/bulk/">Bulk download ID cards</a></p><p><%= rows.length %> facilitators within your jurisdiction.</p><div class="panel table-responsive"><table class="table"><thead><tr><th>Number</th><th>Name</th><th>Panchayat</th><th>Role</th><th>Status</th><th>Valid until</th></tr></thead><tbody><% rows.forEach(f=>{ %><tr><td><a href="/facilitators/<%= f.id %>/"><%= f.number %></a></td><td><%= f.full_name %></td><td><%= f.panchayat_name %></td><td><%= f.role %></td><td><%= effectiveStatus(f) %></td><td><%= f.valid_until %></td></tr><% }) %></tbody></table><% if(!rows.length){ %><p>No facilitators yet.</p><% } %></div><%- include('footer') %>
+<%- include('header') %>
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>REGISTRY</p>
+    <h1>Facilitator registry</h1>
+    <p class="gs-page-sub"><%= rows.length %> facilitators within your jurisdiction.</p>
+  </div>
+  <div class="gs-page-actions">
+    <a class="gs-btn gs-btn-lime" href="/facilitators/cards/bulk/">Bulk download ID cards</a>
+  </div>
+</section>
+
+<section class="gs-table-card">
+  <div class="table-responsive">
+    <table class="table gs-table">
+      <thead>
+        <tr>
+          <th>Number</th>
+          <th>Name</th>
+          <th>Panchayat</th>
+          <th>Role</th>
+          <th>Status</th>
+          <th>Valid until</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(f => {
+          const st = effectiveStatus(f);
+          const pill = st === 'ACTIVE' ? 'is-approved' : st === 'SUSPENDED' ? 'is-warn' : 'is-danger';
+        %>
+          <tr>
+            <td><a class="gs-table-link" href="/facilitators/<%= f.id %>/"><%= f.number %></a></td>
+            <td><strong><%= f.full_name %></strong></td>
+            <td><%= f.panchayat_name %></td>
+            <td><span class="gs-badge gs-badge-optional"><%= f.role %></span></td>
+            <td><span class="gs-status-pill <%= pill %>"><%= st %></span></td>
+            <td><%= f.valid_until %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %>
+      <div class="gs-empty-state">No facilitators yet.</div>
+    <% } %>
+  </div>
+</section>
+<%- include('footer') %>
