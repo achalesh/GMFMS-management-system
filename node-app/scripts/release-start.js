@@ -11,7 +11,7 @@ for(const [flag,file] of [['RUN_MIGRATIONS','migrate.js'],['BOOTSTRAP_ADMIN','cr
 delete process.env.ADMIN_PASSWORD;
 // Hostinger's LiteSpeed launcher requires this entry synchronously.
 // Keep the asynchronous ESM server behind a dynamic import, with no top-level await here.
-import('../src/server.js').catch(()=>{
- console.error('Server module failed to load. Check deployment dependencies and configuration.');
+import('../src/server.js').catch(err=>{
+ console.error('Server module failed to load:',err?.code||err?.name||'Error',String(err?.message||'').split('\n')[0].slice(0,240));
  process.exitCode=1;
 });
