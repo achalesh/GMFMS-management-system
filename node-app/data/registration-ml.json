@@ -148,5 +148,11 @@
   "Approval & official ID card": "അംഗീകാരവും ഔദ്യോഗിക ഐഡി കാർഡും",
   "QR-verified facilitator ID issued upon approval.": "അംഗീകാരത്തിന് ശേഷം QR പരിശോധനയുള്ള ഐഡി കാർഡ് നൽകും.",
   "Register": "രജിസ്റ്റർ",
-  "Staff Sign In": "ജീവനക്കാർക്ക് ലോഗിൻ"
+  "Staff Sign In": "ജീവനക്കാർക്ക് ലോഗിൻ",
+  "APPLICATION STATUS": "അപേക്ഷാ നില",
+  "Check application status": "അപേക്ഷാ നില പരിശോധിക്കുക",
+  "Enter your reference number and registered 10-digit mobile number. No personal contact details are displayed.": "നിങ്ങളുടെ റഫറൻസ് നമ്പറും രജിസ്റ്റർ ചെയ്ത 10 അക്ക മൊബൈൽ നമ്പറും നൽകുക. വ്യക്തിഗത വിവരങ്ങൾ പ്രദർശിപ്പിക്കുന്നില്ല.",
+  "Reference number": "റഫറൻസ് നമ്പർ",
+  "Registered mobile number": "രജിസ്റ്റർ ചെയ്ത മൊബൈൽ നമ്പർ",
+  "Check status": "നില പരിശോധിക്കുക"
 }

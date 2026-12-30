@@ -40,6 +40,17 @@ export function publicRegistration(db,cfg){
  r.get('/register/complete/',async(req,res)=>{
  const a=(await db.all('SELECT number,status FROM gmf_applications WHERE id=?',[req.session.submittedApplicationId||req.session.draftId||'']))[0];if(!a)throw new FormError('No submitted application in this session.',404);res.render('register-complete',{number:a.number,status:a.status,canWithdraw:withdrawable.includes(a.status)});
  });
+ r.get('/register/status/',(req,res)=>res.render('register-status',{result:null,error:'',values:{number:'',mobile:''}}));
+ r.post('/register/status/',async(req,res)=>{
+ if(!await budget(db,cfg.secret,'status-lookup',req.ip,20))return res.status(429).render('register-status',{result:null,error:'Too many status checks. Please try again in 15 minutes.',values:{number:'',mobile:''}});
+ const number=typeof req.body.number==='string'?req.body.number.trim().toUpperCase().slice(0,40):'';
+ const rawMobile=typeof req.body.mobile==='string'?req.body.mobile.replace(/\D/g,''):'';
+ const mobile=rawMobile.length===12&&rawMobile.startsWith('91')?rawMobile.slice(2):rawMobile.slice(-10);
+ if(!/^[A-Z0-9-]{4,40}$/.test(number)||!/^[6-9]\d{9}$/.test(mobile))return res.status(400).render('register-status',{result:null,error:'Enter a valid application reference number and 10-digit mobile number.',values:{number,mobile:''}});
+ const row=(await db.all(`SELECT a.number,a.status,a.submitted_at,p.name AS panchayat_name,d.name AS district_name,f.number AS facilitator_number,f.valid_until FROM gmf_applications a JOIN gmf_panchayats p ON p.code=a.panchayat_code JOIN gmf_blocks b ON b.code=p.block_code JOIN gmf_districts d ON d.code=b.district_code LEFT JOIN gmf_facilitators f ON f.application_id=a.id WHERE a.number=? AND a.mobile=?`,[number,mobile]))[0];
+ if(!row)return res.status(404).render('register-status',{result:null,error:'No application matched that reference number and mobile number. Please check both and try again.',values:{number,mobile:''}});
+ res.render('register-status',{result:row,error:'',values:{number,mobile:''}});
+ });
  r.get('/register/files/:slot',async(req,res)=>{
  const d=await getDraft(db,req.session.draftId);const u=(await db.all('SELECT mime,body FROM gmf_uploads WHERE owner_id=? AND slot=?',[d.id,req.params.slot]))[0];if(!u)throw new FormError('File unavailable.',404);sendFile(res,u,req.params.slot,d.data?.[2]?.full_name);
  });
