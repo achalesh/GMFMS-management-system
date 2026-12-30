@@ -1,1 +1,90 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gramaswaraj</title><link rel="stylesheet" href="/static/vendor/bootstrap.min.css"><link rel="stylesheet" href="/static/css/preview.css?v=20261102-2"><% if(typeof newsPage!=='undefined'&&newsPage){ %><link rel="stylesheet" href="/static/css/news.css?v=20261102-2"><% } %></head><body><header><a class="brand" href="/"><img src="/static/img/gramaswaraj-logo.png" alt="Gramaswaraj logo"><span><%= organization.short_name.toUpperCase() %><small><%= organization.application_name %></small></span></a><% if(user){ %><nav><% if(user.facilitator_id){ %><a href="/my/">My profile / എന്റെ വിവരങ്ങൾ</a><a href="/my/news/">My news / എന്റെ വാർത്തകൾ</a><a href="/my/trainings/">My trainings / എന്റെ പരിശീലനങ്ങൾ</a><a href="/accounts/password/">Change password</a><% }else{ %><a href="/">Dashboard</a><a href="/locations/">Locations</a><a href="/applications/">Applications</a><a href="/facilitators/">Facilitators</a><a href="/reports/">Reports</a><a href="/trainings/">Trainings / പരിശീലനങ്ങൾ</a><% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %><a href="/accounts/password/">Change password</a><% if(can('accounts.manage')||can('organization.change')||can('system.change')||can('audit.view')){ %><a href="/administration/">Administration</a><% } %><% } %><form method="post" action="/accounts/logout/"><input type="hidden" name="csrf" value="<%= csrf %>"><button class="btn btn-outline-light">Sign out</button></form></nav><% } %></header><main class="container py-4"><p class="tagline" lang="ml">സ്വാശ്രയ ഗ്രാമങ്ങൾ • ശക്തമായ ഗ്രാമപഞ്ചായത്തുകൾ • സുശക്തമായ കേരളം</p>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gramaswaraj · <%= organization.application_name %></title>
+  <meta name="theme-color" content="#0C1B33">
+  <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/preview.css?v=20261230-1">
+  <link rel="stylesheet" href="/static/css/portal.css?v=20261230-1">
+  <% if(typeof newsPage!=='undefined'&&newsPage){ %>
+    <link rel="stylesheet" href="/static/css/news.css?v=20261102-2">
+  <% } %>
+  <script src="/static/js/portal.js?v=20261230-1" defer></script>
+</head>
+<body>
+  <a class="gs-skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="gs-utility-bar">
+    <div class="gs-container gs-utility-inner">
+      <ul class="gs-utility-values" aria-label="Gramaswaraj values">
+        <li>People</li>
+        <li>Panchayat</li>
+        <li>Participation</li>
+        <li>A Stronger Kerala</li>
+      </ul>
+      <div class="gs-utility-controls">
+        <% if(!user){ %>
+          <a class="gs-pill-control gs-pill-control-accent" href="/register/">Register</a>
+          <a class="gs-pill-control" href="/accounts/login/">Staff Sign In</a>
+        <% } %>
+        <button type="button" class="gs-pill-control" id="gsThemeToggle" aria-pressed="false" aria-label="Toggle dark mode">
+          <span class="gs-theme-icon" aria-hidden="true">☾</span>
+          <span class="gs-theme-label">Dark</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <header class="gs-brand-header">
+    <div class="gs-container gs-brand-grid">
+      <a class="gs-brand" href="<%= user ? (user.facilitator_id ? '/my/' : '/') : '/register/' %>">
+        <span class="gs-brand-emblem">
+          <img src="/static/img/gramaswaraj-logo.png" alt="Gramaswaraj logo">
+        </span>
+        <span class="gs-brand-text">
+          <span class="gs-brand-ml" lang="ml">ഗ്രാമസ്വരാജ്</span>
+          <span class="gs-brand-en"><%= organization.short_name.toUpperCase() %></span>
+          <span class="gs-brand-sub"><%= organization.application_name %></span>
+        </span>
+      </a>
+      <div class="gs-brand-tagline">
+        <p lang="ml">സ്വാശ്രയ ഗ്രാമങ്ങൾ • ശക്തമായ ഗ്രാമപഞ്ചായത്തുകൾ • സുശക്തമായ കേരളം</p>
+        <p class="gs-tagline-en">Stronger Panchayats • A Stronger Kerala</p>
+      </div>
+    </div>
+  </header>
+
+  <% if(user){ %>
+    <nav class="gs-nav-bar" aria-label="Portal navigation">
+      <div class="gs-container gs-nav-inner">
+        <div class="gs-nav-links">
+          <% if(user.facilitator_id){ %>
+            <a href="/my/">My profile / എന്റെ വിവരങ്ങൾ</a>
+            <a href="/my/news/">My news / എന്റെ വാർത്തകൾ</a>
+            <a href="/my/trainings/">My trainings / എന്റെ പരിശീലനങ്ങൾ</a>
+            <a href="/accounts/password/">Change password</a>
+          <% } else { %>
+            <a href="/">Dashboard</a>
+            <a href="/locations/">Locations</a>
+            <a href="/applications/">Applications</a>
+            <a href="/facilitators/">Facilitators</a>
+            <a href="/reports/">Reports</a>
+            <a href="/trainings/">Trainings / പരിശീലനങ്ങൾ</a>
+            <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
+            <a href="/accounts/password/">Change password</a>
+            <% if(can('accounts.manage')||can('organization.change')||can('system.change')||can('audit.view')){ %>
+              <a href="/administration/">Administration</a>
+            <% } %>
+          <% } %>
+        </div>
+        <form class="gs-nav-form" method="post" action="/accounts/logout/">
+          <input type="hidden" name="csrf" value="<%= csrf %>">
+          <button class="gs-nav-signout">Sign out</button>
+        </form>
+      </div>
+    </nav>
+  <% } %>
+
+  <main id="main-content" class="gs-main" tabindex="-1">

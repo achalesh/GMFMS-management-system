@@ -1,1 +1,43 @@
-<%- include('header') %><section class="panel login"><p class="eyebrow"><%= bi("APPLICATION RECEIVED") %></p><h1><%= bi(status==='WITHDRAWN'?'Application withdrawn':'Thank you') %></h1><p>Your reference number / നിങ്ങളുടെ അപേക്ഷാ നമ്പർ: <strong><%= number %></strong>.</p><p>Keep this reference for future correspondence. Current status / തുടർന്നുള്ള ആവശ്യങ്ങൾക്കായി ഈ നമ്പർ സൂക്ഷിക്കുക. നിലവിലെ നില: <strong><%= status %></strong>.</p><% if(canWithdraw){ %><a class="btn btn-outline-danger" href="/register/withdraw/"><%= bi("Withdraw application") %></a><% } %></section><%- include('footer') %>
+<%- include('header') %>
+<section class="gs-card gs-centered-card">
+  <div class="gs-receipt-icon <%= status === 'WITHDRAWN' ? 'is-muted' : '' %>" aria-hidden="true">
+    <%= status === 'WITHDRAWN' ? '—' : '✓' %>
+  </div>
+  <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span><%= bi("APPLICATION RECEIVED") %></p>
+  <h1><%= bi(status === 'WITHDRAWN' ? 'Application withdrawn' : 'Thank you') %></h1>
+
+  <div class="gs-reference-box">
+    <div>
+      <span>Your reference number / നിങ്ങളുടെ അപേക്ഷാ നമ്പർ</span>
+      <strong id="gsRefNumber"><%= number %></strong>
+    </div>
+    <button type="button" class="gs-btn gs-btn-lime" data-copy-target="gsRefNumber">Copy reference</button>
+  </div>
+
+  <p>Keep this reference for future correspondence. Current status / തുടർന്നുള്ള ആവശ്യങ്ങൾക്കായി ഈ നമ്പർ സൂക്ഷിക്കുക. നിലവിലെ നില: <strong><%= status %></strong>.</p>
+
+  <% if (status !== 'WITHDRAWN') { %>
+    <ol class="gs-timeline" aria-label="Application status timeline">
+      <li class="is-done">
+        <span class="gs-timeline-dot">✓</span>
+        <div><strong>Application received</strong> — Stored privately with reference <%= number %>.</div>
+      </li>
+      <li>
+        <span class="gs-timeline-dot">2</span>
+        <div><strong>Jurisdiction review</strong> — District / block team verifies details and documents.</div>
+      </li>
+      <li>
+        <span class="gs-timeline-dot">3</span>
+        <div><strong>Approval &amp; official ID card</strong> — QR-verified facilitator ID issued upon approval.</div>
+      </li>
+    </ol>
+  <% } %>
+
+  <div class="d-flex flex-wrap gap-3 mt-4">
+    <a class="gs-btn gs-btn-ghost" href="/register/">Back to registration home</a>
+    <% if (canWithdraw) { %>
+      <a class="gs-btn gs-btn-danger-outline" href="/register/withdraw/"><%= bi("Withdraw application") %></a>
+    <% } %>
+  </div>
+</section>
+<%- include('footer') %>

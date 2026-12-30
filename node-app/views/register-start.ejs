@@ -1,1 +1,109 @@
-<%- include('header') %><section class="panel login"><p class="eyebrow"><%= bi("JOIN GRAMASWARAJ") %></p><h1><%= bi("Facilitator registration") %></h1><p><%= bi("Complete six steps to apply as a Media Facilitator in your Grama Panchayat.") %></p><p><%= bi("Keep a recent photograph ready. Document requirements are shown during your application. Your draft stays available in this browser session for 24 hours.") %></p><% if(!registrationOpen){ %><p class="alert alert-info"><%= bi("New registration is currently closed. Existing drafts can still be resumed.") %></p><% } %><form method="post"><input type="hidden" name="csrf" value="<%= csrf %>"><button class="btn btn-primary" <%= !registrationOpen&&!hasDraft?'disabled':'' %>><%= bi(hasDraft?'Start or resume application':'Start application') %></button></form><% if(hasDraft){ %><p class="mt-3"><a href="/register/discard/"><%= bi("Discard unfinished draft") %></a></p><% } %><% if(hasApplication){ %><p><a href="/register/complete/"><%= bi("View submitted application") %></a></p><% } %><p class="mt-3"><a href="/accounts/login/"><%= bi("Staff sign in") %></a></p></section><%- include('footer') %>
+<%- include('header') %>
+<section class="gs-hero">
+  <div class="gs-hero-main">
+    <div>
+      <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span><%= bi("JOIN GRAMASWARAJ") %></p>
+      <h1><%= bi("Facilitator registration") %></h1>
+      <p class="gs-hero-lead"><%= bi("Complete six steps to apply as a Media Facilitator in your Grama Panchayat.") %></p>
+
+      <div class="gs-hero-steps" aria-label="Application overview">
+        <div class="gs-hero-step">
+          <span class="gs-hero-step-num">1</span>
+          <strong>Select Panchayat</strong>
+          <span>District, block &amp; Grama Panchayat</span>
+        </div>
+        <div class="gs-hero-step">
+          <span class="gs-hero-step-num">2</span>
+          <strong>Profile &amp; Uploads</strong>
+          <span>Details, skills, photo &amp; documents</span>
+        </div>
+        <div class="gs-hero-step">
+          <span class="gs-hero-step-num">3</span>
+          <strong>Review &amp; Submit</strong>
+          <span>Get your instant GS-APP reference</span>
+        </div>
+      </div>
+
+      <% if(!registrationOpen){ %>
+        <div class="gs-alert gs-alert-warn" role="status">
+          <%= bi("New registration is currently closed. Existing drafts can still be resumed.") %>
+        </div>
+      <% } %>
+    </div>
+
+    <div>
+      <div class="gs-hero-actions">
+        <form method="post">
+          <input type="hidden" name="csrf" value="<%= csrf %>">
+          <button class="gs-btn gs-btn-lime" <%= !registrationOpen&&!hasDraft?'disabled':'' %>>
+            <%= bi(hasDraft?'Start or resume application':'Start application') %>
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+        <% if(hasApplication){ %>
+          <a class="gs-btn gs-btn-ghost" href="/register/complete/"><%= bi("View submitted application") %></a>
+        <% } %>
+      </div>
+
+      <div class="gs-hero-secondary-links">
+        <% if(hasDraft){ %>
+          <a href="/register/discard/"><%= bi("Discard unfinished draft") %></a>
+        <% } %>
+        <a href="/accounts/login/"><%= bi("Staff sign in") %></a>
+      </div>
+    </div>
+  </div>
+
+  <aside class="gs-hero-aside" aria-label="Application checklist">
+    <div class="gs-checklist-card">
+      <h2>Before you apply</h2>
+      <p><%= bi("Keep a recent photograph ready. Document requirements are shown during your application. Your draft stays available in this browser session for 24 hours.") %></p>
+      <ul class="gs-checklist">
+        <li>
+          <span class="gs-check-badge" aria-hidden="true">1</span>
+          <div>
+            <strong>Recent profile photograph</strong>
+            <span>JPG or PNG, minimum 100 × 100 px, up to 5 MB.</span>
+          </div>
+        </li>
+        <li>
+          <span class="gs-check-badge" aria-hidden="true">2</span>
+          <div>
+            <strong>Unique mobile &amp; email</strong>
+            <span>Each contact can be registered once across the network.</span>
+          </div>
+        </li>
+        <li>
+          <span class="gs-check-badge" aria-hidden="true">3</span>
+          <div>
+            <strong>Supporting documents</strong>
+            <span>PDF, JPG or PNG (max 5 MB each) as requested in Step 5.</span>
+          </div>
+        </li>
+        <li>
+          <span class="gs-check-badge" aria-hidden="true">4</span>
+          <div>
+            <strong>Saved automatically</strong>
+            <span>Continue anytime within 24 hours in this browser session.</span>
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <div class="gs-stat-strip" aria-label="Kerala local governance coverage">
+      <div class="gs-stat-pill">
+        <strong>14</strong>
+        <span>Districts</span>
+      </div>
+      <div class="gs-stat-pill">
+        <strong>152</strong>
+        <span>Blocks</span>
+      </div>
+      <div class="gs-stat-pill">
+        <strong>941</strong>
+        <span>Panchayats</span>
+      </div>
+    </div>
+  </aside>
+</section>
+<%- include('footer') %>
