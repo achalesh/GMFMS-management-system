@@ -2225,3 +2225,19 @@ html[data-theme="dark"] .gs-btn-xs-navy {
     grid-template-columns: 1fr;
   }
 }
+
+.gs-card-preview-wrap {
+  display: flex;
+  justify-content: flex-start;
+  overflow-x: auto;
+}
+
+.gs-card-preview-frame {
+  width: 100%;
+  max-width: 420px;
+  height: 580px;
+  border: 1.5px solid var(--gs-border);
+  border-radius: var(--gs-radius-lg);
+  background: var(--gs-input-bg);
+  box-shadow: var(--gs-shadow);
+}

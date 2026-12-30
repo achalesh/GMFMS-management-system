@@ -18,9 +18,11 @@
       <% } %>
     </p>
   </div>
-  <div class="gs-page-actions">
-    <a class="gs-btn gs-btn-lime" href="/facilitators/cards/bulk/">Bulk download ID cards</a>
-  </div>
+  <% if (showAccounts) { %>
+    <div class="gs-page-actions">
+      <a class="gs-btn gs-btn-lime" href="/facilitators/cards/bulk/">Bulk download ID cards</a>
+    </div>
+  <% } %>
 </section>
 
 <form method="get" action="/facilitators/" class="gs-filter-bar" role="search" aria-label="Search and filter facilitators">

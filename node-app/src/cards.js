@@ -31,7 +31,7 @@ export async function cardAction(db,cfg,userId,id,input){return db.transaction(a
 
  const card=(await tx.all('SELECT * FROM gmf_cards WHERE id=? AND facilitator_id=?',[input.card_id||'',id]))[0];if(!card)throw new FormError('Card unavailable.',404);
  if(input.action==='revoke'){if(!can(user,'facilitators.change',f))throw new FormError('Access denied.',403);if(card.status!=='ISSUED')throw new FormError('Only an issued card can be revoked.');await tx.run("UPDATE gmf_cards SET status='REVOKED' WHERE id=?",[card.id]);await bump(tx,f);await event(tx,f,user,'revoked',note,card.id);return;}
- if(input.action==='download'){if(await cardState(tx,card,f,cfg)!=='CURRENT')throw new FormError('This card is no longer current. Generate a new version.');if(!['pdf','print_pdf'].includes(input.format))throw new FormError('Choose a valid PDF format.');const bytes=Buffer.from(card[input.format],'base64');if(hash(bytes)!==card[input.format==='pdf'?'pdf_hash':'print_hash'])throw new FormError('Stored card integrity check failed.');await event(tx,f,user,'downloaded',note,card.id);return {bytes,number:card.number};}
+ if(input.action==='download'){if(!can(user,'accounts.manage'))throw new FormError('Only admins can download ID cards.',403);if(await cardState(tx,card,f,cfg)!=='CURRENT')throw new FormError('This card is no longer current. Generate a new version.');if(!['pdf','print_pdf'].includes(input.format))throw new FormError('Choose a valid PDF format.');const bytes=Buffer.from(card[input.format],'base64');if(hash(bytes)!==card[input.format==='pdf'?'pdf_hash':'print_hash'])throw new FormError('Stored card integrity check failed.');await event(tx,f,user,'downloaded',note,card.id);return {bytes,number:card.number};}
  throw new FormError('Unknown card action.');
  });}
 export async function lookup(db,token){if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))return null;return (await db.all(registrySelect+" JOIN gmf_verification v ON v.facilitator_id=f.id JOIN gmf_applications a ON a.id=f.application_id WHERE v.token=? AND a.status='APPROVED'",[token]))[0]||null;}
@@ -46,12 +46,12 @@ export async function publicProfile(db,f,cfg,token,cardToken){
 export async function previewCard(db,cfg,user,id,cardId){
  const f=await facilitator(db,id,user,'cards.issue');
  const card=(await db.all('SELECT * FROM gmf_cards WHERE id=? AND facilitator_id=?',[cardId,id]))[0];
- if(!card||await cardState(db,card,f,cfg)!=='CURRENT')throw new FormError('Current card unavailable.',404);
+ if(!card||card.status!=='ISSUED')throw new FormError('Card preview unavailable.',404);
  const bytes=Buffer.from(card.pdf,'base64');if(hash(bytes)!==card.pdf_hash)throw new FormError('Stored card integrity check failed.');
  return bytes;
 }
 export async function bulkCards(db,cfg,userId,input){return db.transaction(async tx=>{
- await policyLock(tx);const user=await loadUser(tx,userId),note=reason(input);
+ await policyLock(tx);const user=await loadUser(tx,userId);if(!can(user,'accounts.manage'))throw new FormError('Only admins can download ID cards.',403);const note=reason(input);
  const ids=typeof input.card_ids==='string'?[input.card_ids]:input.card_ids;
  if(!Array.isArray(ids)||!ids.length||ids.length>100||ids.some(id=>typeof id!=='string')||new Set(ids).size!==ids.length)throw new FormError('Select between 1 and 100 cards.');
  if(!['pdf','print_pdf'].includes(input.format))throw new FormError('Choose a valid PDF format.');
