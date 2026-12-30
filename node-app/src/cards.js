@@ -6,9 +6,9 @@ import {can,loadUser} from './policies.js';
 import {FormError} from './registration-fields.js';
 import {facilitator,today,effectiveStatus,registrySelect} from './registry.js';
 import {policyLock} from './registration-services.js';
-import {renderCards,logoPath,fontPath,latinFontPath} from './card-rendering.js';
+import {renderCards,logoPath,fontPath,latinFontPath,barlowFontPath,frontBgPath,backBgPath} from './card-rendering.js';
 export const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
-const assetHash=hash(Buffer.concat([readFileSync(logoPath),readFileSync(fontPath),readFileSync(latinFontPath)]));
+const assetHash=hash(Buffer.concat([readFileSync(logoPath),readFileSync(fontPath),readFileSync(latinFontPath),readFileSync(barlowFontPath),readFileSync(frontBgPath),readFileSync(backBgPath)]));
 export async function authorization(db,f){if(f.status!=='ACTIVE')return f.status;if(f.valid_until<today())return 'EXPIRED';if(f.ended)return 'INACTIVE';const rows=await db.all(`SELECT p.code FROM gmf_panchayats p JOIN gmf_blocks b ON b.code=p.block_code JOIN gmf_districts d ON d.code=b.district_code JOIN gmf_states s ON s.code=d.state_code JOIN gmf_applications a ON a.id=? WHERE p.code=? AND a.status='APPROVED' AND p.active=1 AND b.active=1 AND d.active=1 AND s.active=1`,[f.application_id,f.panchayat_code]);return rows.length?'ACTIVE':'INACTIVE';}
 export async function verificationToken(db,id){return (await db.all('SELECT token FROM gmf_verification WHERE facilitator_id=?',[id]))[0]?.token;}
 export async function source(db,f,cfg){
@@ -17,7 +17,8 @@ export async function source(db,f,cfg){
  const place=(await db.all('SELECT b.name AS block,d.name AS district FROM gmf_blocks b JOIN gmf_districts d ON d.code=b.district_code WHERE b.code=?',[f.block_code]))[0];
  const epoch=(await db.all("SELECT COUNT(*) AS n FROM gmf_registry_history WHERE facilitator_id=? AND action IN ('transfer','role','resign','reactivate','replace')",[f.id]))[0].n;
  const organization=(await settings(db,'organization')).data;
- const snapshot={brand:organization.short_name,organization:organization.name,network:organization.network_name,signatory:organization.signatory_name,name:f.full_name,name_ml:JSON.parse(app.payload)[2].name_ml||'',blood_group:JSON.parse(app.payload)[2].blood_group||'',address:organization.address,website:organization.website,email:organization.email,phone:organization.phone,number:f.number,panchayat:f.panchayat_name,block:place.block,district:place.district,role:f.role,valid_until:f.valid_until,portrait_hash:portrait.sha256,epoch,assets:assetHash,template:'node-3',verification_url:cfg.origin+'/verify/'+token+'/',preview:!cfg.production};
+ const appData=JSON.parse(app.payload)[2]||{};
+ const snapshot={brand:organization.short_name,organization:organization.name,network:organization.network_name,signatory:organization.signatory_name,name:f.full_name,name_ml:appData.name_ml||'',blood_group:appData.blood_group||'',mobile:appData.mobile||'',emergency_mobile:appData.emergency_mobile||'',address:organization.address,website:organization.website,email:organization.email,phone:organization.phone,number:f.number,panchayat:f.panchayat_name,block:place.block,district:place.district,role:f.role,valid_until:f.valid_until,portrait_hash:portrait.sha256,epoch,assets:assetHash,template:'node-4',verification_url:cfg.origin+'/verify/'+token+'/',preview:!cfg.production};
  return {snapshot,digest:hash(JSON.stringify(snapshot)),portrait};
 }
 export async function cardState(db,card,f,cfg){if(card.status!=='ISSUED')return card.status;if(card.valid_until<today())return 'EXPIRED';if(await authorization(db,f)!=='ACTIVE')return 'INACTIVE';try{return (await source(db,f,cfg)).digest===card.source_hash?'CURRENT':'OUTDATED';}catch{return 'OUTDATED';}}
