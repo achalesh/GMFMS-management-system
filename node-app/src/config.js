@@ -19,5 +19,8 @@ export function config(env=process.env){
  const appRoot=path.resolve(fileURLToPath(new URL('..',import.meta.url)));
  if(production&&(newsMediaDir===appRoot||newsMediaDir.startsWith(appRoot+path.sep)))throw Error('NEWS_MEDIA_DIR must be outside the versioned application directory');
  if(production&&newsMediaDir.split(/[\\/]/).some(part=>['public_html','htdocs'].includes(part.toLowerCase())))throw Error('News media storage must be outside the public web root');
- return {production,origin:origin.origin,secret,proxy,port,mysql:env.MYSQL_URL,ssl:env.MYSQL_SSL==='true',sqlite,newsMediaDir};
+ const smtpHost=typeof env.SMTP_HOST==='string'?env.SMTP_HOST.trim():'';
+ const smtpPort=Number(env.SMTP_PORT||465);
+ const smtp=smtpHost&&env.SMTP_USER&&env.SMTP_PASS?{host:smtpHost,port:Number.isInteger(smtpPort)&&smtpPort>0&&smtpPort<=65535?smtpPort:465,secure:env.SMTP_SECURE==='false'?false:true,user:env.SMTP_USER.trim(),pass:env.SMTP_PASS,from:typeof env.SMTP_FROM==='string'&&env.SMTP_FROM.trim()?env.SMTP_FROM.trim():`Gramaswaraj <${env.SMTP_USER.trim()}>`}:null;
+ return {production,origin:origin.origin,secret,proxy,port,mysql:env.MYSQL_URL,ssl:env.MYSQL_SSL==='true',sqlite,newsMediaDir,smtp};
 }

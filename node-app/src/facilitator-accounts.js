@@ -16,23 +16,26 @@ export async function provisionFacilitatorAccount(db,actorId,id,input){
  const f=await facilitator(tx,id,actor,'accounts.manage');if(Number(input.revision)!==f.revision)throw new FormError('Facilitator changed. Reload before allocating login details.',409);
  if(await authorization(tx,f)!=='ACTIVE')throw new FormError('Allocate logins only to active approved facilitators.');
  const reason=typeof input.reason==='string'?input.reason.trim():'';if(!reason||reason.length>2000)throw new FormError('Provide an allocation or reset reason within 2,000 characters.');
- let account=(await tx.all(`SELECT u.id,u.username,u.active,COALESCE(m.revision,1) AS revision FROM gmf_facilitator_accounts fa JOIN gmf_users u ON ${db.dialect==='mysql'?'CAST(u.id AS BINARY)=CAST(fa.user_id AS BINARY)':'u.id=fa.user_id'} LEFT JOIN gmf_account_meta m ON m.id=u.id WHERE fa.facilitator_id=?`,[f.id]))[0];
+ let account=(await tx.all(`SELECT u.id,u.username,u.email,u.active,COALESCE(m.revision,1) AS revision FROM gmf_facilitator_accounts fa JOIN gmf_users u ON ${db.dialect==='mysql'?'CAST(u.id AS BINARY)=CAST(fa.user_id AS BINARY)':'u.id=fa.user_id'} LEFT JOIN gmf_account_meta m ON m.id=u.id WHERE fa.facilitator_id=?`,[f.id]))[0];
  if(input.action==='create'){
  if(account)throw new FormError('This facilitator already has a login. Use Reset temporary password.',409);
- const username=typeof input.username==='string'?input.username.trim().toLowerCase():'';const email=typeof input.email==='string'?input.email.trim().toLowerCase():'';
- if(!/^[a-z0-9_.-]{3,150}$/.test(username)||email&&(!/^\S+@\S+\.\S+$/.test(email)||email.length>254))throw new FormError('Enter a valid username and email.');
+ const email=typeof input.email==='string'?input.email.trim().toLowerCase():'';
+ const rawUsername=typeof input.username==='string'?input.username.trim().toLowerCase():'';
+ const username=rawUsername||email;
+ if(!/^[a-z0-9_.@+-]{3,150}$/.test(username)||email&&(!/^\S+@\S+\.\S+$/.test(email)||email.length>254))throw new FormError('Enter a valid username (or email) and email address.');
  const userId=randomUUID(),accountEmail=email||userId+'@no-email.invalid';
  if((await tx.all('SELECT id FROM gmf_users WHERE username=? OR email=?',[username,accountEmail])).length)throw new FormError('That username or email already belongs to an account. Choose another username/email; existing staff accounts cannot be linked.');
  await tx.run('INSERT INTO gmf_users(id,username,email,password_hash) VALUES (?,?,?,?)',[userId,username,accountEmail,encoded]);
- await tx.run('INSERT INTO gmf_account_meta(id,must_change) VALUES (?,1)',[userId]);await tx.run('INSERT INTO gmf_facilitator_accounts(user_id,facilitator_id) VALUES (?,?)',[userId,f.id]);account={id:userId,username};
+ await tx.run('INSERT INTO gmf_account_meta(id,must_change) VALUES (?,1)',[userId]);await tx.run('INSERT INTO gmf_facilitator_accounts(user_id,facilitator_id) VALUES (?,?)',[userId,f.id]);account={id:userId,username,email:accountEmail};
  }else if(input.action==='reset'){
  if(!account||!account.active)throw new FormError('An active facilitator account is required.');
  if(account.revision!==Number(input.account_revision))throw new FormError('Account changed. Reload before resetting the temporary password.',409);
  await tx.run('UPDATE gmf_users SET password_hash=? WHERE id=?',[encoded,account.id]);await tx.run('UPDATE gmf_account_meta SET must_change=1,revision=revision+1 WHERE id=?',[account.id]);
  for(const session of await tx.all('SELECT id,payload FROM gmf_sessions')){let saved;try{saved=JSON.parse(session.payload);}catch{continue;}if(saved.userId===account.id)await tx.run('DELETE FROM gmf_sessions WHERE id=?',[session.id]);}
  }else throw new FormError('Choose create or reset.');
+ const realEmail=account.email&&!account.email.endsWith('@no-email.invalid')?account.email:'';
  await auditChange(tx,actorId,'facilitator.login_'+input.action,f.id,reason,{user_id:account.id,username:account.username,must_change:true});
- return {username:account.username,password,name:f.full_name,number:f.number};
+ return {username:account.username,email:realEmail,password,name:f.full_name,number:f.number,isReset:input.action==='reset'};
  });
 }
 export async function ownFacilitator(db,userId){

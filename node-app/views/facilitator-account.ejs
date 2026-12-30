@@ -38,16 +38,21 @@
       <input type="hidden" name="account_revision" value="<%= account.revision %>">
     <% } else { %>
       <div class="gs-field-group">
-        <label for="fac-username">Username *</label>
-        <input class="form-control" id="fac-username" name="username" required minlength="3" maxlength="150" pattern="[a-zA-Z0-9_.-]{3,150}" value="<%= f.number.toLowerCase() %>" autocomplete="off">
+        <label for="fac-email">Account email (used as username)</label>
+        <input class="form-control" id="fac-email" type="email" name="email" maxlength="254" value="<%= email %>">
       </div>
       <div class="gs-field-group">
-        <label for="fac-email">Account email (optional)</label>
-        <input class="form-control" id="fac-email" type="email" name="email" maxlength="254" value="<%= email %>">
+        <label for="fac-username">Username *</label>
+        <input class="form-control" id="fac-username" name="username" required minlength="3" maxlength="150" pattern="[a-zA-Z0-9_.@+-]{3,150}" value="<%= (email || f.number).toLowerCase() %>" autocomplete="off">
       </div>
     <% } %>
 
-    <p class="gs-muted-note">Leave both password fields blank to generate a secure temporary password. It is shown once after saving.</p>
+    <label class="gs-consent-card mb-3">
+      <input type="checkbox" name="send_email" checked>
+      <span>Email the username and temporary password automatically to the facilitator.</span>
+    </label>
+
+    <p class="gs-muted-note">Leave both password fields blank to generate a secure temporary password automatically.</p>
 
     <div class="gs-field-group">
       <label for="fac-password">Temporary password</label>

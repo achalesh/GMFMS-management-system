@@ -4,6 +4,7 @@ import {facilitator} from './registry.js';
 import {FormError} from './registration-fields.js';
 import {budget} from './security.js';
 import {provisionFacilitatorAccount,ownFacilitator,ownCard,updateOwnProfile} from './facilitator-accounts.js';
+import {sendMail,facilitatorLoginEmail} from './mailer.js';
 import {cardState,authorization} from './cards.js';
 import {auditChange} from './administration.js';
 export function facilitatorAccountRoutes(db,cfg){const r=express.Router();
@@ -15,7 +16,28 @@ export function facilitatorAccountRoutes(db,cfg){const r=express.Router();
  r.get('/facilitators/:id/login/',async(req,res)=>accountPage(req,res));
  r.post('/facilitators/:id/login/',async(req,res)=>{
  if(!await budget(db,cfg.secret,'facilitator-account',req.session.userId,20,3600000))throw new FormError('Too many login allocations. Try again later.',429);
- try{const credentials=await provisionFacilitatorAccount(db,req.session.userId,req.params.id,req.body);res.render('facilitator-credentials',{credentials,origin:cfg.origin});}catch(error){if(!(error instanceof FormError)||error.status!==400)throw error;res.status(400);await accountPage(req,res,error.message);}
+ try{
+  const credentials=await provisionFacilitatorAccount(db,req.session.userId,req.params.id,req.body);
+  let mailStatus={state:'no_email',to:'',error:''};
+  const wantsEmail=req.body.send_email==='on';
+  if(credentials.email&&wantsEmail){
+   if(!cfg.smtp){
+    mailStatus={state:'not_configured',to:credentials.email,error:''};
+   }else{
+    try{
+     const message=facilitatorLoginEmail({...credentials,origin:cfg.origin});
+     await sendMail(cfg.smtp,{to:credentials.email,...message});
+     mailStatus={state:'sent',to:credentials.email,error:''};
+     await auditChange(db,req.session.userId,'facilitator.login_emailed',req.params.id,'Login credentials emailed to facilitator.',{to:credentials.email,isReset:credentials.isReset});
+    }catch(mailErr){
+     mailStatus={state:'failed',to:credentials.email,error:mailErr?.message||'SMTP send failed.'};
+    }
+   }
+  }else if(credentials.email&&!wantsEmail){
+   mailStatus={state:'skipped',to:credentials.email,error:''};
+  }
+  res.render('facilitator-credentials',{credentials,origin:cfg.origin,mailStatus});
+ }catch(error){if(!(error instanceof FormError)||error.status!==400)throw error;res.status(400);await accountPage(req,res,error.message);}
  });
  r.get('/my/',async(req,res)=>{const profile=await ownFacilitator(db,req.session.userId);const card=(await db.all("SELECT id,number,status,source_hash,valid_until FROM gmf_cards WHERE facilitator_id=? AND status='ISSUED' ORDER BY version DESC LIMIT 1",[profile.f.id]))[0];res.render('facilitator-home',{...profile,updated:req.query.updated==='1',status:await authorization(db,profile.f),currentCard:card&&await cardState(db,card,profile.f,cfg)==='CURRENT'?card:null});});
  async function editProfile(req,res,error='',values=null){
