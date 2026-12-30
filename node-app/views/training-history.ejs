@@ -1,1 +1,75 @@
-<%- include('header') %><h1><%= personal?'My trainings / എന്റെ പരിശീലനങ്ങൾ':'Facilitator training history / പരിശീലന ഹാജർ വിവരങ്ങൾ' %></h1><% if(f){ %><h2><%= f.full_name %> · <%= f.number %></h2><p><a href="/facilitators/<%= f.id %>/">Back to facilitator</a></p><% }else{ %><p><a href="/my/">My profile / എന്റെ വിവരങ്ങൾ</a></p><% } %><% const activeAssignments=rows.filter(t=>t.assignment_state==='ASSIGNED'&&t.status!=='CANCELLED'); %><p><strong>Assigned / അസൈൻ ചെയ്തത്:</strong> <%= activeAssignments.length %> · <strong>Attended / പങ്കെടുത്തത്:</strong> <%= activeAssignments.filter(t=>['PRESENT','LATE'].includes(t.attendance)).length %> · <strong>Not marked / രേഖപ്പെടുത്തിയിട്ടില്ല:</strong> <%= activeAssignments.filter(t=>t.attendance==='PENDING').length %></p><p>Assigned training does not count as attendance until an administrator verifies it. / അസൈൻ ചെയ്തതുകൊണ്ട് മാത്രം ഹാജരായി കണക്കാക്കില്ല; അഡ്മിൻ സ്ഥിരീകരിക്കണം.</p><section class="panel table-responsive"><table class="table"><thead><tr><th>Training / പരിശീലനം</th><th>Date / തീയതി</th><th>Venue / സ്ഥലം</th><th>Assignment</th><th>Attendance / ഹാജർ</th><th>Notes / കുറിപ്പ്</th></tr></thead><tbody><% rows.forEach(t=>{ %><tr><td><% if(!personal){ %><a href="/trainings/<%= t.id %>/"><%= t.title %></a><% }else{ %><strong><%= t.title %></strong><% } %><br><%= t.trainer %><br><%= t.description %></td><td><%= t.session_date %><br><%= t.starts_at %>–<%= t.ends_at %> IST</td><td><%= t.mode %><br><%= t.venue %></td><td><%= t.assignment_state %><% if(t.status==='CANCELLED'){ %><br>Training cancelled / പരിശീലനം റദ്ദാക്കി<% } %></td><td><%= attendanceLabels[t.attendance] %><% if(t.arrival_time){ %><br><%= t.arrival_time %> IST<% } %></td><td><%= t.attendance_note||'—' %></td></tr><% }) %></tbody></table><% if(!rows.length){ %><p>No training has been assigned yet. / പരിശീലനങ്ങൾ ഇതുവരെ അസൈൻ ചെയ്തിട്ടില്ല.</p><% } %></section><%- include('footer') %>
+<%- include('header') %>
+<% if (f) { %>
+  <a class="gs-btn gs-btn-ghost mb-3" href="/facilitators/<%= f.id %>/">← Back to facilitator</a>
+<% } else { %>
+  <a class="gs-btn gs-btn-ghost mb-3" href="/my/">← My profile / എന്റെ വിവരങ്ങൾ</a>
+<% } %>
+
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>ATTENDANCE</p>
+    <h1><%= personal ? 'My trainings / എന്റെ പരിശീലനങ്ങൾ' : 'Facilitator training history / പരിശീലന ഹാജർ വിവരങ്ങൾ' %></h1>
+    <% if (f) { %><p class="gs-page-sub"><%= f.full_name %> · <%= f.number %></p><% } %>
+  </div>
+</section>
+
+<% const activeAssignments = rows.filter(t => t.assignment_state === 'ASSIGNED' && t.status !== 'CANCELLED'); %>
+<div class="gs-kpi-grid mb-3">
+  <section class="gs-kpi-card">
+    <strong class="gs-kpi-value"><%= activeAssignments.length %></strong>
+    <span class="gs-kpi-label">Assigned / അസൈൻ ചെയ്തത്</span>
+  </section>
+  <section class="gs-kpi-card is-accent">
+    <strong class="gs-kpi-value"><%= activeAssignments.filter(t => ['PRESENT', 'LATE'].includes(t.attendance)).length %></strong>
+    <span class="gs-kpi-label">Attended / പങ്കെടുത്തത്</span>
+  </section>
+  <section class="gs-kpi-card is-warn">
+    <strong class="gs-kpi-value"><%= activeAssignments.filter(t => t.attendance === 'PENDING').length %></strong>
+    <span class="gs-kpi-label">Not marked / രേഖപ്പെടുത്തിയിട്ടില്ല</span>
+  </section>
+</div>
+
+<p class="gs-muted-note">Assigned training does not count as attendance until an administrator verifies it. / അസൈൻ ചെയ്തതുകൊണ്ട് മാത്രം ഹാജരായി കണക്കാക്കില്ല; അഡ്മിൻ സ്ഥിരീകരിക്കണം.</p>
+
+<section class="gs-table-card">
+  <div class="table-responsive">
+    <table class="table gs-table">
+      <thead>
+        <tr>
+          <th>Training / പരിശീലനം</th>
+          <th>Date / തീയതി</th>
+          <th>Venue / സ്ഥലം</th>
+          <th>Assignment</th>
+          <th>Attendance / ഹാജർ</th>
+          <th>Notes / കുറിപ്പ്</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(t => { %>
+          <tr>
+            <td>
+              <% if (!personal) { %><a class="gs-table-link" href="/trainings/<%= t.id %>/"><%= t.title %></a><% } else { %><strong><%= t.title %></strong><% } %><br>
+              <span class="gs-muted-note"><%= t.trainer %></span><br>
+              <span class="gs-muted-note"><%= t.description %></span>
+            </td>
+            <td class="text-nowrap"><%= t.session_date %><br><%= t.starts_at %>–<%= t.ends_at %> IST</td>
+            <td><%= t.mode %><br><%= t.venue %></td>
+            <td>
+              <span class="gs-badge gs-badge-optional"><%= t.assignment_state %></span>
+              <% if (t.status === 'CANCELLED') { %><br><span class="gs-status-pill is-danger mt-1">Cancelled / റദ്ദാക്കി</span><% } %>
+            </td>
+            <td>
+              <span class="gs-status-pill <%= ['PRESENT','LATE'].includes(t.attendance) ? 'is-approved' : t.attendance === 'ABSENT' ? 'is-danger' : 'is-warn' %>"><%= attendanceLabels[t.attendance] %></span>
+              <% if (t.arrival_time) { %><br><span class="gs-muted-note"><%= t.arrival_time %> IST</span><% } %>
+            </td>
+            <td><%= t.attendance_note || '—' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %>
+      <div class="gs-empty-state">No training has been assigned yet. / പരിശീലനങ്ങൾ ഇതുവരെ അസൈൻ ചെയ്തിട്ടില്ല.</div>
+    <% } %>
+  </div>
+</section>
+<%- include('footer') %>

@@ -1,1 +1,77 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gramaswaraj identity verification</title><link rel="stylesheet" href="/static/vendor/bootstrap.min.css"><link rel="stylesheet" href="/static/css/preview.css"></head><body><main class="container py-4"><section class="panel login"><img class="portrait" src="/static/img/gramaswaraj-logo.png" alt="Gramaswaraj"><h1>Identity verification</h1><p><%= profile.organization %></p><div class="alert <%= profile.is_authorized?'alert-success':'alert-danger' %>"><strong><%= profile.is_authorized?'Verified Media Facilitator':'Not currently authorized' %></strong><br><%= profile.status %><% if(profile.card){ %> · Card: <%= profile.card.status %><% } %></div><img class="portrait" src="<%= profile.portrait_url %>" alt="Facilitator photograph"><h2><%= profile.name %></h2><p><%= profile.facilitator_id %> · <%= profile.role %></p><p><%= profile.panchayat %> Grama Panchayat<br><%= profile.block %> Block<br><%= profile.district %></p><p>Valid until <%= profile.valid_until %></p><% if(profile.card){ %><p>Card <%= profile.card.number %><br>Issued <%= profile.card.issued_on %></p><% } %><% if(profile.mobile){ %><p>Mobile: <%= profile.mobile %></p><% } %><% if(profile.email){ %><p>Email: <%= profile.email %></p><% } %><% if(profile.social_profiles){ %><% Object.entries(profile.social_profiles).forEach(([label,url])=>{ %><p><a href="<%= url %>" rel="noreferrer"><%= label %></a></p><% }) %><% } %><p>Verify the photograph and current status before accepting this identity.</p></section></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Gramaswaraj identity verification</title>
+  <meta name="theme-color" content="#0C1B33">
+  <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
+  <link rel="stylesheet" href="/static/css/portal.css?v=20261230-3">
+</head>
+<body>
+  <header class="gs-brand-header">
+    <div class="gs-container gs-brand-grid">
+      <div class="gs-brand">
+        <span class="gs-brand-emblem">
+          <img src="/static/img/gramaswaraj-logo.png" alt="Gramaswaraj">
+        </span>
+        <span class="gs-brand-text">
+          <span class="gs-brand-ml" lang="ml">ഗ്രാമസ്വരാജ്</span>
+          <span class="gs-brand-en">GRAMASWARAJ</span>
+          <span class="gs-brand-sub">Official Identity Verification</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="gs-main">
+    <section class="gs-card gs-centered-card text-center">
+      <div class="gs-alert <%= profile.is_authorized ? 'gs-alert-info' : 'gs-alert-error' %>" role="status">
+        <strong><%= profile.is_authorized ? '✓ Verified Media Facilitator' : 'Not currently authorized' %></strong><br>
+        <span><%= profile.status %><% if (profile.card) { %> · Card: <%= profile.card.status %><% } %></span>
+      </div>
+
+      <div class="mb-3">
+        <img class="portrait rounded-3 border" src="<%= profile.portrait_url %>" alt="Facilitator photograph" width="150" height="200">
+      </div>
+
+      <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span><%= profile.facilitator_id %></p>
+      <h1 class="mb-1"><%= profile.name %></h1>
+      <p class="gs-page-sub mb-3"><%= profile.role %> · <%= profile.organization %></p>
+
+      <div class="gs-review-card text-start mb-0">
+        <dl class="gs-review-data">
+          <dt>Grama Panchayat</dt>
+          <dd><%= profile.panchayat %></dd>
+          <dt>Block</dt>
+          <dd><%= profile.block %></dd>
+          <dt>District</dt>
+          <dd><%= profile.district %></dd>
+          <dt>Valid until</dt>
+          <dd><%= profile.valid_until %></dd>
+          <% if (profile.card) { %>
+            <dt>Card number</dt>
+            <dd><%= profile.card.number %> (Issued <%= profile.card.issued_on %>)</dd>
+          <% } %>
+          <% if (profile.mobile) { %>
+            <dt>Mobile</dt>
+            <dd><%= profile.mobile %></dd>
+          <% } %>
+          <% if (profile.email) { %>
+            <dt>Email</dt>
+            <dd><%= profile.email %></dd>
+          <% } %>
+          <% if (profile.social_profiles) { %>
+            <% Object.entries(profile.social_profiles).forEach(([label, url]) => { %>
+              <dt><%= label %></dt>
+              <dd><a href="<%= url %>" rel="noreferrer"><%= url %></a></dd>
+            <% }) %>
+          <% } %>
+        </dl>
+      </div>
+
+      <p class="gs-muted-note mt-3 mb-0">Verify the photograph and current status before accepting this identity.</p>
+    </section>
+  </main>
+</body>
+</html>

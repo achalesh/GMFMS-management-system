@@ -1,1 +1,57 @@
-<%- include('header') %><h1>Trainings / പരിശീലനങ്ങൾ</h1><p>Assign facilitators first, then record verified attendance. Counts show participants within your jurisdiction. / ആദ്യം ഫെസിലിറ്റേറ്റർമാരെ അസൈൻ ചെയ്യുക; തുടർന്ന് സ്ഥിരീകരിച്ച ഹാജർ രേഖപ്പെടുത്തുക.</p><% if(mayCreate){ %><p><a class="btn btn-primary" href="/trainings/new/">Create training / പരിശീലനം സൃഷ്ടിക്കുക</a></p><% } %><form method="get" class="panel"><label>Search training / പരിശീലനം തിരയുക<input class="form-control mb-3" name="q" maxlength="150" value="<%= q %>"></label><button class="btn btn-outline-primary">Search / തിരയുക</button></form><section class="panel mt-4 table-responsive"><table class="table"><thead><tr><th>Training / പരിശീലനം</th><th>Date / തീയതി</th><th>Status / നില</th><th>Assigned / അസൈൻ ചെയ്തത്</th><th>Attended / പങ്കെടുത്തവർ</th><th>Not marked / രേഖപ്പെടുത്തിയിട്ടില്ല</th></tr></thead><tbody><% rows.forEach(t=>{ %><tr><td><a href="/trainings/<%= t.id %>/"><%= t.title %></a></td><td><%= t.session_date %> · <%= t.starts_at %>–<%= t.ends_at %> IST</td><td><%= t.status %></td><td><%= t.assigned %></td><td><%= t.attended %></td><td><%= t.pending %></td></tr><% }) %></tbody></table><% if(!rows.length){ %><p>No training sessions found. / പരിശീലനങ്ങൾ ലഭ്യമല്ല.</p><% } %></section><%- include('footer') %>
+<%- include('header') %>
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>TRAININGS</p>
+    <h1>Trainings / പരിശീലനങ്ങൾ</h1>
+    <p class="gs-page-sub">Assign facilitators first, then record verified attendance. Counts show participants within your jurisdiction. / ആദ്യം ഫെസിലിറ്റേറ്റർമാരെ അസൈൻ ചെയ്യുക; തുടർന്ന് സ്ഥിരീകരിച്ച ഹാജർ രേഖപ്പെടുത്തുക.</p>
+  </div>
+  <% if (mayCreate) { %>
+    <div class="gs-page-actions">
+      <a class="gs-btn gs-btn-lime" href="/trainings/new/">Create training / പരിശീലനം സൃഷ്ടിക്കുക</a>
+    </div>
+  <% } %>
+</section>
+
+<form method="get" class="gs-filter-bar">
+  <div class="flex-grow-1">
+    <label for="training-q">Search training / പരിശീലനം തിരയുക</label>
+    <input id="training-q" class="form-control" name="q" maxlength="150" value="<%= q %>" placeholder="Search by title or venue">
+  </div>
+  <div class="gs-filter-actions">
+    <button class="gs-btn gs-btn-navy">Search / തിരയുക</button>
+    <% if (q) { %><a class="gs-btn gs-btn-ghost" href="/trainings/">Reset</a><% } %>
+  </div>
+</form>
+
+<section class="gs-table-card">
+  <div class="table-responsive">
+    <table class="table gs-table">
+      <thead>
+        <tr>
+          <th>Training / പരിശീലനം</th>
+          <th>Date / തീയതി</th>
+          <th>Status / നില</th>
+          <th>Assigned / അസൈൻ ചെയ്തത്</th>
+          <th>Attended / പങ്കെടുത്തവർ</th>
+          <th>Not marked / രേഖപ്പെടുത്തിയിട്ടില്ല</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(t => { %>
+          <tr>
+            <td><a class="gs-table-link" href="/trainings/<%= t.id %>/"><%= t.title %></a></td>
+            <td><%= t.session_date %> · <%= t.starts_at %>–<%= t.ends_at %> IST</td>
+            <td><span class="gs-status-pill <%= t.status === 'CANCELLED' ? 'is-danger' : t.status === 'COMPLETED' ? 'is-approved' : 'is-submitted' %>"><%= t.status %></span></td>
+            <td><%= t.assigned %></td>
+            <td><%= t.attended %></td>
+            <td><%= t.pending %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %>
+      <div class="gs-empty-state">No training sessions found. / പരിശീലനങ്ങൾ ലഭ്യമല്ല.</div>
+    <% } %>
+  </div>
+</section>
+<%- include('footer') %>

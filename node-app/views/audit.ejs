@@ -1,1 +1,47 @@
-<%- include('header') %><h1>Audit history</h1><p>Page <%= page %>. Actions are read-only.</p><div class="panel table-responsive"><table class="table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Record</th><th>Reason</th><th>Details</th></tr></thead><tbody><% rows.forEach(row=>{ %><tr><td><%= new Date(row.created_at).toISOString() %></td><td><%= row.username||'Applicant / system' %></td><td><%= row.action %></td><td><%= row.entity||'—' %></td><td><%= row.reason||'—' %></td><td><%= row.changes||'—' %></td></tr><% }) %></tbody></table></div><nav class="pagination-links mt-3" aria-label="Audit pages"><% if(page>1){ %><a href="?page=<%= page-1 %>">Previous</a><% } %><% if(more){ %><a href="?page=<%= page+1 %>">Next</a><% } %></nav><%- include('footer') %>
+<%- include('header') %>
+<a class="gs-btn gs-btn-ghost mb-3" href="/administration/">← Administration</a>
+
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>AUDIT TRAIL</p>
+    <h1>Audit history</h1>
+    <p class="gs-page-sub">Page <%= page %>. Actions are read-only.</p>
+  </div>
+</section>
+
+<section class="gs-table-card">
+  <div class="table-responsive">
+    <table class="table gs-table">
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>Actor</th>
+          <th>Action</th>
+          <th>Record</th>
+          <th>Reason</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(row => { %>
+          <tr>
+            <td class="text-nowrap"><%= new Date(row.created_at).toISOString() %></td>
+            <td><strong><%= row.username || 'Applicant / system' %></strong></td>
+            <td><span class="gs-badge gs-badge-optional"><%= row.action %></span></td>
+            <td><%= row.entity || '—' %></td>
+            <td><%= row.reason || '—' %></td>
+            <td><%= row.changes || '—' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+
+  <% if (page > 1 || more) { %>
+    <nav class="d-flex gap-3 mt-3" aria-label="Audit pages">
+      <% if (page > 1) { %><a class="gs-btn gs-btn-ghost" href="?page=<%= page - 1 %>">← Previous</a><% } %>
+      <% if (more) { %><a class="gs-btn gs-btn-navy" href="?page=<%= page + 1 %>">Next →</a><% } %>
+    </nav>
+  <% } %>
+</section>
+<%- include('footer') %>

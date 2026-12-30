@@ -1,1 +1,15 @@
-<%- include('header') %><section class="panel"><h1>Unable to continue</h1><p role="alert"><%= message %></p><p>Return to the previous page and reload before trying again.</p><a href="/register/">Facilitator registration</a><% if(user){ %> · <a href="/applications/">Applications</a><% } %></section><%- include('footer') %>
+<%- include('header') %>
+<section class="gs-card gs-centered-card text-center">
+  <div class="gs-receipt-icon is-danger" aria-hidden="true">!</div>
+  <p class="gs-eyebrow">NOTICE</p>
+  <h1>Unable to continue</h1>
+  <div class="gs-alert gs-alert-error text-start" role="alert"><%= message %></div>
+  <p class="gs-muted-note">Return to the previous page and reload before trying again.</p>
+  <div class="d-flex flex-wrap justify-content-center gap-2 mt-3">
+    <a class="gs-btn gs-btn-lime" href="/register/">Facilitator registration</a>
+    <% if (user) { %>
+      <a class="gs-btn gs-btn-navy" href="/applications/">Applications</a>
+    <% } %>
+  </div>
+</section>
+<%- include('footer') %>

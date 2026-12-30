@@ -1,1 +1,76 @@
-<%- include('header') %><h1>Bulk download ID cards</h1><p><a href="/facilitators/">Back to Facilitators</a></p><p>Select up to 100 current issued cards within your jurisdiction. New approvals automatically receive an ID card. Generate cards below for existing approved facilitators whose cards are missing or outdated.</p><form method="post" class="panel"><input type="hidden" name="csrf" value="<%= csrf %>"><div class="table-responsive"><table class="table"><thead><tr><th>Select</th><th>Name</th><th>Panchayat</th><th>Card</th><th>Preview</th></tr></thead><tbody><% rows.forEach(card=>{ %><tr><td><input type="checkbox" name="card_ids" value="<%= card.id %>" aria-label="Select <%= card.f.full_name %>"></td><td><%= card.f.full_name %></td><td><%= card.f.panchayat_name %></td><td><%= card.number %></td><td><a href="/facilitators/<%= card.f.id %>/cards/">Preview card</a></td></tr><% }) %></tbody></table></div><% if(!rows.length){ %><p>No current issued cards available.</p><% }else{ %><label for="bulk-reason">Download reason *</label><input id="bulk-reason" class="form-control mb-3" name="reason" required maxlength="2000"><button class="btn btn-primary" name="format" value="pdf">Download selected cards PDF</button> <button class="btn btn-outline-primary" name="format" value="print_pdf">Download selected A4 print sheets</button><% } %></form><% if(pending.length){ %><section class="panel"><h2>Generate cards for existing approved facilitators</h2><p>Select up to 100 facilitators. Current cards are preserved if another operator already generated them.</p><form method="post" action="/facilitators/cards/generate/"><input type="hidden" name="csrf" value="<%= csrf %>"><% pending.forEach(f=>{ %><label class="consent"><input type="checkbox" name="facilitator_ids" value="<%= f.id %>"> <%= f.full_name %> · <%= f.panchayat_name %></label><% }) %><label>Reason *<input class="form-control mb-3" name="reason" required maxlength="2000"></label><button class="btn btn-primary">Generate selected ID cards</button></form></section><% } %><%- include('footer') %>
+<%- include('header') %>
+<a class="gs-btn gs-btn-ghost mb-3" href="/facilitators/">← Back to Facilitators</a>
+
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>ID CARDS</p>
+    <h1>Bulk download ID cards</h1>
+    <p class="gs-page-sub">Select up to 100 current issued cards within your jurisdiction. New approvals automatically receive an ID card.</p>
+  </div>
+</section>
+
+<form method="post" class="gs-table-card mb-4">
+  <input type="hidden" name="csrf" value="<%= csrf %>">
+  <div class="table-responsive">
+    <table class="table gs-table">
+      <thead>
+        <tr>
+          <th>Select</th>
+          <th>Name</th>
+          <th>Panchayat</th>
+          <th>Card</th>
+          <th>Preview</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(card => { %>
+          <tr>
+            <td><input type="checkbox" name="card_ids" value="<%= card.id %>" aria-label="Select <%= card.f.full_name %>"></td>
+            <td><strong><%= card.f.full_name %></strong></td>
+            <td><%= card.f.panchayat_name %></td>
+            <td><span class="gs-badge gs-badge-optional"><%= card.number %></span></td>
+            <td><a class="gs-table-link" href="/facilitators/<%= card.f.id %>/cards/">Preview card</a></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="gs-empty-state">No current issued cards available.</div>
+  <% } else { %>
+    <div class="mt-3 pt-3 border-top">
+      <div class="gs-field-group">
+        <label for="bulk-reason">Download reason *</label>
+        <input id="bulk-reason" class="form-control" name="reason" required maxlength="2000">
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <button class="gs-btn gs-btn-lime" name="format" value="pdf">Download selected cards PDF</button>
+        <button class="gs-btn gs-btn-navy" name="format" value="print_pdf">Download selected A4 print sheets</button>
+      </div>
+    </div>
+  <% } %>
+</form>
+
+<% if (pending.length) { %>
+  <section class="gs-card">
+    <h2 class="mb-1">Generate cards for existing approved facilitators</h2>
+    <p class="gs-muted-note mt-0">Select up to 100 facilitators. Current cards are preserved if another operator already generated them.</p>
+    <form method="post" action="/facilitators/cards/generate/">
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <div class="gs-choices mb-3">
+        <% pending.forEach(f => { %>
+          <label class="gs-choice-card">
+            <input type="checkbox" name="facilitator_ids" value="<%= f.id %>">
+            <span><%= f.full_name %> · <%= f.panchayat_name %></span>
+          </label>
+        <% }) %>
+      </div>
+      <div class="gs-field-group">
+        <label>Reason *</label>
+        <input class="form-control" name="reason" required maxlength="2000">
+      </div>
+      <button class="gs-btn gs-btn-lime">Generate selected ID cards</button>
+    </form>
+  </section>
+<% } %>
+<%- include('footer') %>

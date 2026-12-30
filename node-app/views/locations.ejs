@@ -1,1 +1,48 @@
-<%- include('header') %><h1>Location directory</h1><form class="search" method="get"><label class="visually-hidden" for="q">Search locations</label><input class="form-control" id="q" name="q" maxlength="100" value="<%= q %>" placeholder="Search district, block or panchayat"><button class="btn btn-primary">Search</button></form><p><%= rows.length %> Grama Panchayats</p><div class="panel table-responsive"><table class="table"><thead><tr><th>District</th><th>Block</th><th>Grama Panchayat</th><th>Code</th></tr></thead><tbody><% rows.forEach(r=>{ %><tr><td><%= r.district_name %></td><td><%= r.block_name %></td><td><%= r.name %><% if(r.name_ml){ %><br><span lang="ml"><%= r.name_ml %></span><% } %></td><td><%= r.code %></td></tr><% }) %></tbody></table><% if(!rows.length){ %><p>No matching locations.</p><% } %></div><%- include('footer') %>
+<%- include('header') %>
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>KERALA MASTER</p>
+    <h1>Location directory</h1>
+    <p class="gs-page-sub"><%= rows.length %> Grama Panchayats</p>
+  </div>
+</section>
+
+<form class="gs-filter-bar" method="get">
+  <div class="flex-grow-1">
+    <label class="visually-hidden" for="q">Search locations</label>
+    <input class="form-control" id="q" name="q" maxlength="100" value="<%= q %>" placeholder="Search district, block or panchayat">
+  </div>
+  <div class="gs-filter-actions">
+    <button class="gs-btn gs-btn-navy">Search</button>
+    <% if (q) { %><a class="gs-btn gs-btn-ghost" href="/locations/">Reset</a><% } %>
+  </div>
+</form>
+
+<section class="gs-table-card">
+  <div class="table-responsive">
+    <table class="table gs-table">
+      <thead>
+        <tr>
+          <th>District</th>
+          <th>Block</th>
+          <th>Grama Panchayat</th>
+          <th>Code</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% rows.forEach(r => { %>
+          <tr>
+            <td><strong><%= r.district_name %></strong></td>
+            <td><%= r.block_name %></td>
+            <td><%= r.name %><% if (r.name_ml) { %><br><span class="gs-muted-note" lang="ml"><%= r.name_ml %></span><% } %></td>
+            <td><span class="gs-badge gs-badge-optional"><%= r.code %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+    <% if (!rows.length) { %>
+      <div class="gs-empty-state">No matching locations.</div>
+    <% } %>
+  </div>
+</section>
+<%- include('footer') %>

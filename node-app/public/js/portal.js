@@ -122,7 +122,7 @@
       btn.addEventListener('click', function () {
         var target = document.getElementById(btn.getAttribute('data-copy-target'));
         if (!target) return;
-        var text = (target.textContent || '').trim();
+        var text = (typeof target.value === 'string' ? target.value : target.textContent || '').trim();
         if (!text) return;
         var done = function () {
           var prev = btn.textContent;

@@ -1,1 +1,47 @@
-<%- include('header') %><section class="panel"><h1>Create training / പരിശീലനം സൃഷ്ടിക്കുക</h1><p><a href="/trainings/">Back to Trainings / പരിശീലന പട്ടിക</a></p><% if(error){ %><p class="alert alert-danger" role="alert"><%= error %></p><% } %><form method="post"><input type="hidden" name="csrf" value="<%= csrf %>"><%- include('training-fields',{values}) %><div class="report-filters"><label>Training scope / പരിധി<select class="form-select" name="scope"><% scopeOptions.forEach(scope=>{ %><option <%= values.scope===scope?'selected':'' %>><%= scope %></option><% }) %></select></label><label>District / ജില്ല<select class="form-select" name="district"><option value="">None for state scope</option><% [...new Map(places.map(p=>[p.district_code,p])).values()].forEach(p=>{ %><option value="<%= p.district_code %>" <%= values.district===p.district_code?'selected':'' %>><%= p.district_name %></option><% }) %></select></label><label>Block / ബ്ലോക്ക്<select class="form-select" name="block"><option value="">None for state / district scope</option><% [...new Map(places.map(p=>[p.block_code,p])).values()].forEach(p=>{ %><option value="<%= p.block_code %>" <%= values.block===p.block_code?'selected':'' %>><%= p.block_name %> — <%= p.district_name %></option><% }) %></select></label></div><p>For STATE leave district and block blank. For DISTRICT select only a district. For BLOCK select both. / പരിധിക്ക് അനുയോജ്യമായ ജില്ലയും ബ്ലോക്കും മാത്രം തിരഞ്ഞെടുക്കുക.</p><label>Creation reason / കാരണം *<input class="form-control mb-3" name="reason" required maxlength="1000"></label><button class="btn btn-primary">Create training / സൃഷ്ടിക്കുക</button></form></section><%- include('footer') %>
+<%- include('header') %>
+<a class="gs-btn gs-btn-ghost mb-3" href="/trainings/">← Back to Trainings / പരിശീലന പട്ടിക</a>
+
+<section class="gs-card">
+  <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>NEW SESSION</p>
+  <h1>Create training / പരിശീലനം സൃഷ്ടിക്കുക</h1>
+  <% if (error) { %><div class="gs-alert gs-alert-error mt-3" role="alert"><%= error %></div><% } %>
+
+  <form method="post" class="mt-3">
+    <input type="hidden" name="csrf" value="<%= csrf %>">
+    <%- include('training-fields', { values }) %>
+
+    <div class="gs-review-card mt-3">
+      <div class="report-filters">
+        <label>Training scope / പരിധി
+          <select class="form-select" name="scope">
+            <% scopeOptions.forEach(scope => { %><option <%= values.scope === scope ? 'selected' : '' %>><%= scope %></option><% }) %>
+          </select>
+        </label>
+        <label>District / ജില്ല
+          <select class="form-select" name="district">
+            <option value="">None for state scope</option>
+            <% [...new Map(places.map(p => [p.district_code, p])).values()].forEach(p => { %>
+              <option value="<%= p.district_code %>" <%= values.district === p.district_code ? 'selected' : '' %>><%= p.district_name %></option>
+            <% }) %>
+          </select>
+        </label>
+        <label>Block / ബ്ലോക്ക്
+          <select class="form-select" name="block">
+            <option value="">None for state / district scope</option>
+            <% [...new Map(places.map(p => [p.block_code, p])).values()].forEach(p => { %>
+              <option value="<%= p.block_code %>" <%= values.block === p.block_code ? 'selected' : '' %>><%= p.block_name %> — <%= p.district_name %></option>
+            <% }) %>
+          </select>
+        </label>
+      </div>
+      <p class="gs-muted-note mb-0 mt-2">For STATE leave district and block blank. For DISTRICT select only a district. For BLOCK select both. / പരിധിക്ക് അനുയോജ്യമായ ജില്ലയും ബ്ലോക്കും മാത്രം തിരഞ്ഞെടുക്കുക.</p>
+    </div>
+
+    <div class="gs-field-group">
+      <label>Creation reason / കാരണം *</label>
+      <input class="form-control" name="reason" required maxlength="1000">
+    </div>
+    <button class="gs-btn gs-btn-lime">Create training / സൃഷ്ടിക്കുക</button>
+  </form>
+</section>
+<%- include('footer') %>

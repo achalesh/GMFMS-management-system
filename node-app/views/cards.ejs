@@ -1,1 +1,112 @@
-<%- include('header') %><a href="/facilitators/<%= f.id %>/">← Facilitator</a><section class="panel mt-3"><h1>Verification and ID cards</h1><p><a href="/facilitators/cards/bulk/">Bulk download ID cards</a></p><p><%= f.full_name %> · <%= f.number %></p><% if(url){ %><p><a href="<%= url %>" rel="noreferrer">Open public verification</a> · <a href="/facilitators/<%= f.id %>/qr/">Download QR code</a></p><% } %><form method="post"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="revision" value="<%= f.revision %>"><label for="issue-reason">Reason *</label><textarea class="form-control mb-3" id="issue-reason" name="reason" required maxlength="2000"></textarea><button class="btn btn-primary" name="action" value="issue">Generate new card version</button><% if(!url){ %> <button class="btn btn-outline-primary" name="action" value="create_link">Create verification link only</button><% } %></form></section><% if(url&&canChange){ %><details class="panel mt-4"><summary>Replace verification link</summary><form method="post"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="revision" value="<%= f.revision %>"><input type="hidden" name="action" value="rotate"><label>Reason *<textarea class="form-control" name="reason" required maxlength="2000"></textarea></label><label class="consent"><input type="checkbox" name="confirmed" required> Existing verification links and printed QR codes will stop working.</label><button class="btn btn-outline-danger">Replace link</button></form></details><% } %><% cards.forEach(card=>{ %><section class="panel mt-4"><h2><%= card.number %></h2><p><strong><%= card.state %></strong> · Issued <%= card.issued_on %> · Valid until <%= card.valid_until %></p><% if(card.state==='CURRENT'){ %><iframe class="id-card-preview" width="480" height="360" src="/facilitators/<%= f.id %>/cards/<%= card.id %>/preview/#toolbar=0" title="ID card front and back preview" loading="lazy"></iframe><p><a href="/facilitators/<%= f.id %>/cards/<%= card.id %>/preview/" target="_blank" rel="noopener">Open full preview</a></p><form method="post"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="revision" value="<%= f.revision %>"><input type="hidden" name="card_id" value="<%= card.id %>"><input type="hidden" name="action" value="download"><label>Download / reprint reason *<input class="form-control mb-3" name="reason" required maxlength="2000"></label><p><button class="btn btn-primary" name="format" value="pdf">Download card PDF</button> <button class="btn btn-outline-primary" name="format" value="print_pdf">Download A4 print sheet</button></p></form><% } %><% if(card.status==='ISSUED'&&canChange){ %><form method="post"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="revision" value="<%= f.revision %>"><input type="hidden" name="card_id" value="<%= card.id %>"><input type="hidden" name="action" value="revoke"><label>Revocation reason *<input class="form-control" name="reason" required maxlength="2000"></label> <button class="btn btn-outline-danger">Revoke card</button></form><% } %></section><% }) %><section class="panel mt-4"><h2>Card history</h2><% events.forEach(e=>{ %><p><strong><%= e.action %></strong> · <%= new Date(e.created_at).toISOString() %><br><%= e.reason %></p><% }) %></section><%- include('footer') %>
+<%- include('header') %>
+<a class="gs-btn gs-btn-ghost mb-3" href="/facilitators/<%= f.id %>/">← Facilitator</a>
+
+<section class="gs-card mb-4">
+  <div class="gs-page-head mb-3">
+    <div>
+      <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span><%= f.number %></p>
+      <h1>Verification and ID cards</h1>
+      <p class="gs-page-sub"><%= f.full_name %></p>
+    </div>
+    <a class="gs-btn gs-btn-ghost" href="/facilitators/cards/bulk/">Bulk download ID cards</a>
+  </div>
+
+  <% if (url) { %>
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <a class="gs-file-chip" href="<%= url %>" rel="noreferrer">Open public verification</a>
+      <a class="gs-file-chip" href="/facilitators/<%= f.id %>/qr/">Download QR code</a>
+    </div>
+  <% } %>
+
+  <form method="post">
+    <input type="hidden" name="csrf" value="<%= csrf %>">
+    <input type="hidden" name="revision" value="<%= f.revision %>">
+    <div class="gs-field-group">
+      <label for="issue-reason">Reason *</label>
+      <textarea class="form-control" id="issue-reason" name="reason" required maxlength="2000"></textarea>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="gs-btn gs-btn-lime" name="action" value="issue">Generate new card version</button>
+      <% if (!url) { %>
+        <button class="gs-btn gs-btn-navy" name="action" value="create_link">Create verification link only</button>
+      <% } %>
+    </div>
+  </form>
+</section>
+
+<% if (url && canChange) { %>
+  <details class="gs-card mb-4">
+    <summary class="fw-bold">Replace verification link</summary>
+    <form method="post" class="mt-3">
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <input type="hidden" name="revision" value="<%= f.revision %>">
+      <input type="hidden" name="action" value="rotate">
+      <div class="gs-field-group">
+        <label>Reason *</label>
+        <textarea class="form-control" name="reason" required maxlength="2000"></textarea>
+      </div>
+      <label class="gs-consent-card">
+        <input type="checkbox" name="confirmed" required>
+        <span>Existing verification links and printed QR codes will stop working.</span>
+      </label>
+      <button class="gs-btn gs-btn-danger-outline mt-2">Replace link</button>
+    </form>
+  </details>
+<% } %>
+
+<% cards.forEach(card => { %>
+  <section class="gs-card mb-4">
+    <div class="gs-review-card-head">
+      <h2><%= card.number %></h2>
+      <span class="gs-status-pill <%= card.state === 'CURRENT' ? 'is-approved' : 'is-warn' %>"><%= card.state %></span>
+    </div>
+    <p class="gs-muted-note mt-0">Issued <%= card.issued_on %> · Valid until <%= card.valid_until %></p>
+    <% if (card.state === 'CURRENT') { %>
+      <iframe class="id-card-preview mb-3" width="480" height="360" src="/facilitators/<%= f.id %>/cards/<%= card.id %>/preview/#toolbar=0" title="ID card front and back preview" loading="lazy"></iframe>
+      <p><a class="gs-file-chip" href="/facilitators/<%= f.id %>/cards/<%= card.id %>/preview/" target="_blank" rel="noopener">Open full preview</a></p>
+      <form method="post" class="mb-3">
+        <input type="hidden" name="csrf" value="<%= csrf %>">
+        <input type="hidden" name="revision" value="<%= f.revision %>">
+        <input type="hidden" name="card_id" value="<%= card.id %>">
+        <input type="hidden" name="action" value="download">
+        <div class="gs-field-group">
+          <label>Download / reprint reason *</label>
+          <input class="form-control" name="reason" required maxlength="2000">
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button class="gs-btn gs-btn-lime" name="format" value="pdf">Download card PDF</button>
+          <button class="gs-btn gs-btn-navy" name="format" value="print_pdf">Download A4 print sheet</button>
+        </div>
+      </form>
+    <% } %>
+    <% if (card.status === 'ISSUED' && canChange) { %>
+      <form method="post" class="mt-3 pt-3 border-top">
+        <input type="hidden" name="csrf" value="<%= csrf %>">
+        <input type="hidden" name="revision" value="<%= f.revision %>">
+        <input type="hidden" name="card_id" value="<%= card.id %>">
+        <input type="hidden" name="action" value="revoke">
+        <div class="gs-field-group">
+          <label>Revocation reason *</label>
+          <input class="form-control" name="reason" required maxlength="2000">
+        </div>
+        <button class="gs-btn gs-btn-danger-outline">Revoke card</button>
+      </form>
+    <% } %>
+  </section>
+<% }) %>
+
+<section class="gs-card">
+  <h2 class="mb-3">Card history</h2>
+  <ol class="gs-timeline mb-0">
+    <% events.forEach(e => { %>
+      <li class="is-done">
+        <span class="gs-timeline-dot">✓</span>
+        <div>
+          <strong><%= e.action %></strong> · <span class="gs-muted-note"><%= new Date(e.created_at).toISOString() %></span><br>
+          <span><%= e.reason %></span>
+        </div>
+      </li>
+    <% }) %>
+  </ol>
+</section>
+<%- include('footer') %>
