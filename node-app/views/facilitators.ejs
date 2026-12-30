@@ -4,6 +4,7 @@
   const totalCount = typeof total === 'number' ? total : rows.length;
   const fState = filters || { q: '', district: '', role: '', status: '' };
   const districtList = Array.isArray(districts) ? districts : [];
+  const showAccounts = typeof canAccounts === 'boolean' ? canAccounts : can('accounts.manage');
 %>
 <section class="gs-page-head">
   <div>
@@ -23,7 +24,7 @@
 </section>
 
 <form method="get" action="/facilitators/" class="gs-filter-bar" role="search" aria-label="Search and filter facilitators">
-  <div class="report-filters flex-grow-1">
+  <div class="gs-fac-filters flex-grow-1">
     <div>
       <label for="fac-q">Search</label>
       <input class="form-control" id="fac-q" name="q" type="search" maxlength="100" value="<%= fState.q %>" placeholder="Name, ID, panchayat or district">
@@ -73,20 +74,32 @@
           <th>Role</th>
           <th>Status</th>
           <th>Valid until</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
         <% rows.forEach(f => {
           const st = effectiveStatus(f);
           const pill = st === 'ACTIVE' ? 'is-approved' : st === 'SUSPENDED' ? 'is-warn' : 'is-danger';
+          const mayCard = typeof f.canCard === 'boolean' ? f.canCard : can('cards.issue');
         %>
           <tr>
-            <td><a class="gs-table-link" href="/facilitators/<%= f.id %>/"><%= f.number %></a></td>
+            <td class="text-nowrap"><a class="gs-table-link" href="/facilitators/<%= f.id %>/"><%= f.number %></a></td>
             <td><strong><%= f.full_name %></strong></td>
             <td><%= f.panchayat_name %></td>
             <td><span class="gs-badge gs-badge-optional"><%= f.role %></span></td>
             <td><span class="gs-status-pill <%= pill %>"><%= st %></span></td>
-            <td><%= f.valid_until %></td>
+            <td class="text-nowrap"><%= f.valid_until %></td>
+            <td>
+              <div class="gs-row-actions">
+                <% if (mayCard) { %>
+                  <a class="gs-btn-xs gs-btn-xs-navy" href="/facilitators/<%= f.id %>/cards/">ID card</a>
+                <% } %>
+                <% if (showAccounts) { %>
+                  <a class="gs-btn-xs <%= f.hasLogin ? 'gs-btn-xs-ghost' : 'gs-btn-xs-lime' %>" href="/facilitators/<%= f.id %>/login/"><%= f.hasLogin ? 'Reset login' : 'Allocate login' %></a>
+                <% } %>
+              </div>
+            </td>
           </tr>
         <% }) %>
       </tbody>
