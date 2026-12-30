@@ -154,3 +154,30 @@ test('failed automatic card rendering rolls approval back completely',async()=>{
  await assert.rejects(reviewAction(db,'admin',id,{action:'approve',revision:2,role:'PRIMARY',verified:'on'}),/integrity/);
  assert.equal((await db.all('SELECT status FROM gmf_applications WHERE id=?',[id]))[0].status,'UNDER_REVIEW');assert.equal((await db.all('SELECT COUNT(*) AS n FROM gmf_facilitators'))[0].n,0);assert.equal((await db.all('SELECT COUNT(*) AS n FROM gmf_cards'))[0].n,0);
  }finally{await db.close();}});
+
+test('public status lookup enforces exact match, minimal allowlist, and rate limiting',async()=>{
+ const db=await setup();let server;try{
+ const id=await ready(db,{...personal,email:'private@example.invalid'});
+ const reference=await submit(db,id,6,{accuracy:'on',processing:'on',consent_version:'1.0'});
+ const cfg=config({}),app=await createApp(db,cfg);
+ server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
+ const base=`http://127.0.0.1:${server.address().port}`;cfg.origin=base;
+ let cookie='',csrf='';
+ const req=async(url,body)=>{
+  const options={redirect:'manual',headers:{cookie}};
+  if(body){options.method='POST';options.headers['content-type']='application/x-www-form-urlencoded';options.body=new URLSearchParams({csrf,...body});}
+  const response=await fetch(base+url,options);
+  if(response.headers.get('set-cookie'))cookie=response.headers.get('set-cookie').split(';')[0];
+  const text=await response.text();
+  csrf=text.match(/name="csrf" value="([a-f0-9]+)"/)?.[1]||csrf;
+  return {status:response.status,text};
+ };
+ const page=await req('/register/status/');assert.equal(page.status,200);assert.ok(page.text.includes('അപേക്ഷാ നില'));
+ assert.equal((await req('/register/status/',{number:'bad',mobile:'123'})).status,400);
+ const miss=await req('/register/status/',{number:reference,mobile:'9876543299'});assert.equal(miss.status,404);assert.ok(!miss.text.includes('QA Applicant'));
+ const hit=await req('/register/status/',{number:reference,mobile:'+91 9876543210'});
+ assert.equal(hit.status,200);assert.ok(hit.text.includes(reference));assert.ok(hit.text.includes('SUBMITTED'));
+ for(const secret of ['QA Applicant','9876543210','private@example.invalid','Synthetic test address'])assert.ok(!hit.text.includes(secret),`PII leaked: ${secret}`);
+ let last=200;for(let i=0;i<20;i++)last=(await req('/register/status/',{number:reference,mobile:'9876543299'})).status;
+ assert.equal(last,429);
+ }finally{if(server)await new Promise(r=>server.close(r));await db.close();}});
