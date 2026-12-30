@@ -4,6 +4,14 @@
    CSP-safe: zero inline styles required, light & dark theme supported.
    ========================================================================== */
 
+@font-face {
+  font-family: "Noto Sans Malayalam";
+  src: url("/static/fonts/NotoSansMalayalam-Regular.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
   --gs-navy: #0C1B33;
   --gs-navy-deep: #081326;
@@ -1692,4 +1700,143 @@ html[data-theme="dark"] .gs-consent-card:has(input:checked) {
     animation: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ==========================================================================
+   Phase 1 UX Polish: Language Switcher, Crop Sliders & Inline Validation
+   ========================================================================== */
+
+.gs-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.15rem;
+  border-radius: var(--gs-radius-pill);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.gs-lang-btn {
+  min-height: 26px;
+  padding: 0.15rem 0.6rem;
+  border: 0;
+  border-radius: var(--gs-radius-pill);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.gs-lang-btn:hover {
+  color: #FFFFFF;
+}
+
+.gs-lang-btn.is-active {
+  background: var(--gs-lime);
+  color: var(--gs-navy);
+  font-weight: 800;
+}
+
+.gs-crop-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.gs-crop-head legend {
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.gs-reset-crop-btn {
+  border: 1px solid var(--gs-border);
+  background: var(--gs-card);
+  color: var(--gs-heading);
+  border-radius: var(--gs-radius-pill);
+  padding: 0.25rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.gs-reset-crop-btn:hover {
+  background: var(--gs-subtle);
+  border-color: var(--gs-heading);
+}
+
+.gs-slider-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.gs-slider-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.gs-slider-label label {
+  margin: 0;
+  font-size: 0.76rem;
+}
+
+.gs-slider-label output {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--gs-heading);
+  background: var(--gs-subtle);
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-range {
+  width: 100%;
+  accent-color: var(--gs-navy);
+  cursor: pointer;
+  height: 28px;
+}
+
+html[data-theme="dark"] .gs-range {
+  accent-color: var(--gs-lime);
+}
+
+.gs-crop-frame {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.gs-crop-frame.is-dragging {
+  cursor: grabbing;
+  border-color: var(--gs-lime);
+  box-shadow: 0 0 0 3px rgba(228, 255, 58, 0.45);
+}
+
+.gs-input-invalid {
+  border-color: var(--gs-red) !important;
+  box-shadow: 0 0 0 3px rgba(227, 27, 35, 0.16) !important;
+}
+
+.gs-field-error {
+  margin: 0.4rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #B42318;
+  line-height: 1.45;
+}
+
+html[data-theme="dark"] .gs-field-error {
+  color: #FDA29B;
 }

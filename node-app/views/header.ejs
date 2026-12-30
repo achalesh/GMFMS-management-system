@@ -6,12 +6,12 @@
   <title>Gramaswaraj · <%= organization.application_name %></title>
   <meta name="theme-color" content="#0C1B33">
   <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
-  <link rel="stylesheet" href="/static/css/preview.css?v=20261230-1">
-  <link rel="stylesheet" href="/static/css/portal.css?v=20261230-1">
+  <link rel="stylesheet" href="/static/css/preview.css?v=20261230-2">
+  <link rel="stylesheet" href="/static/css/portal.css?v=20261230-2">
   <% if(typeof newsPage!=='undefined'&&newsPage){ %>
     <link rel="stylesheet" href="/static/css/news.css?v=20261102-2">
   <% } %>
-  <script src="/static/js/portal.js?v=20261230-1" defer></script>
+  <script src="/static/js/portal.js?v=20261230-2" defer></script>
 </head>
 <body>
   <a class="gs-skip-link" href="#main-content">Skip to main content</a>
@@ -25,6 +25,13 @@
         <li>A Stronger Kerala</li>
       </ul>
       <div class="gs-utility-controls">
+        <% if(typeof registrationBilingual!=='undefined'&&registrationBilingual){ %>
+          <div class="gs-lang-switch" role="group" aria-label="Language display">
+            <button type="button" class="gs-lang-btn is-active" data-lang-choice="both" aria-pressed="true">Both</button>
+            <button type="button" class="gs-lang-btn" data-lang-choice="en" aria-pressed="false">EN</button>
+            <button type="button" class="gs-lang-btn" data-lang-choice="ml" aria-pressed="false" lang="ml">മലയാളം</button>
+          </div>
+        <% } %>
         <% if(!user){ %>
           <a class="gs-pill-control gs-pill-control-accent" href="/register/">Register</a>
           <a class="gs-pill-control" href="/accounts/login/">Staff Sign In</a>

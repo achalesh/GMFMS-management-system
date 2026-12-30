@@ -42,7 +42,7 @@
     updateBlocks();
   }
 
-  // Step 5: Drag-and-drop photo preview, live crop framing & file size feedback
+  // Step 5: Drag-and-drop uploads, live portrait crop sliders & drag-to-pan
   var maxBytes = 5 * 1024 * 1024;
   function formatBytes(bytes) {
     if (bytes < 1024) return bytes + ' B';
@@ -53,23 +53,78 @@
   var photoInput = document.getElementById('photo');
   var cropImg = document.getElementById('photoPreviewImg');
   var cropEmpty = document.getElementById('photoPreviewEmpty');
+  var cropFrame = document.getElementById('photoCropFrame');
   var cropX = document.getElementById('crop_x');
   var cropY = document.getElementById('crop_y');
   var cropZoom = document.getElementById('crop_zoom');
+  var resetCropBtn = document.getElementById('resetCropBtn');
 
   function updateCropPreview() {
-    if (!cropImg) return;
-    var x = cropX ? Math.min(100, Math.max(0, Number(cropX.value) || 50)) : 50;
-    var y = cropY ? Math.min(100, Math.max(0, Number(cropY.value) || 50)) : 50;
+    var x = cropX ? Math.min(100, Math.max(0, Number(cropX.value) || 0)) : 50;
+    var y = cropY ? Math.min(100, Math.max(0, Number(cropY.value) || 0)) : 50;
     var z = cropZoom ? Math.min(3, Math.max(1, Number(cropZoom.value) || 1)) : 1;
-    cropImg.style.setProperty('--crop-x', x + '%');
-    cropImg.style.setProperty('--crop-y', y + '%');
-    cropImg.style.setProperty('--crop-zoom', String(z));
+    var outX = document.getElementById('out-crop_x');
+    var outY = document.getElementById('out-crop_y');
+    var outZ = document.getElementById('out-crop_zoom');
+    if (outX) outX.textContent = Math.round(x) + '%';
+    if (outY) outY.textContent = Math.round(y) + '%';
+    if (outZ) outZ.textContent = z.toFixed(1) + '×';
+    if (cropImg) {
+      cropImg.style.setProperty('--crop-x', x + '%');
+      cropImg.style.setProperty('--crop-y', y + '%');
+      cropImg.style.setProperty('--crop-zoom', String(z));
+    }
   }
 
   [cropX, cropY, cropZoom].forEach(function (el) {
     if (el) el.addEventListener('input', updateCropPreview);
   });
+
+  if (resetCropBtn && cropX && cropY && cropZoom) {
+    resetCropBtn.addEventListener('click', function () {
+      cropX.value = '50';
+      cropY.value = '50';
+      cropZoom.value = '1';
+      updateCropPreview();
+    });
+  }
+
+  // Drag-to-pan inside the 3:4 portrait frame
+  if (cropFrame && cropX && cropY) {
+    var dragging = false;
+    var startX = 0;
+    var startY = 0;
+    var baseX = 50;
+    var baseY = 50;
+
+    cropFrame.addEventListener('pointerdown', function (e) {
+      if (!cropImg || cropImg.hidden) return;
+      dragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      baseX = Number(cropX.value) || 50;
+      baseY = Number(cropY.value) || 50;
+      cropFrame.classList.add('is-dragging');
+      if (cropFrame.setPointerCapture) cropFrame.setPointerCapture(e.pointerId);
+    });
+
+    cropFrame.addEventListener('pointermove', function (e) {
+      if (!dragging) return;
+      var rect = cropFrame.getBoundingClientRect();
+      var dx = ((startX - e.clientX) / Math.max(1, rect.width)) * 100;
+      var dy = ((startY - e.clientY) / Math.max(1, rect.height)) * 100;
+      cropX.value = String(Math.round(Math.min(100, Math.max(0, baseX + dx))));
+      cropY.value = String(Math.round(Math.min(100, Math.max(0, baseY + dy))));
+      updateCropPreview();
+    });
+
+    ['pointerup', 'pointercancel'].forEach(function (ev) {
+      cropFrame.addEventListener(ev, function () {
+        dragging = false;
+        cropFrame.classList.remove('is-dragging');
+      });
+    });
+  }
   updateCropPreview();
 
   document.querySelectorAll('.gs-dropzone').forEach(function (zone) {
@@ -128,9 +183,75 @@
     });
   });
 
-  // Prevent double submit visually on wizard form
+  // Inline client-side field validation + accessible focus on errors
   var wizardForm = document.getElementById('gsWizardForm');
+  function showFieldError(field, message) {
+    var msgId = 'err-' + (field.id || field.name);
+    var msgEl = document.getElementById(msgId);
+    if (!message) {
+      field.removeAttribute('aria-invalid');
+      field.classList.remove('gs-input-invalid');
+      if (msgEl) msgEl.remove();
+      return;
+    }
+    field.setAttribute('aria-invalid', 'true');
+    field.classList.add('gs-input-invalid');
+    if (!msgEl) {
+      msgEl = document.createElement('p');
+      msgEl.id = msgId;
+      msgEl.className = 'gs-field-error';
+      msgEl.setAttribute('role', 'alert');
+      var container = field.closest('.gs-field-group') || field.parentElement;
+      if (container) container.appendChild(msgEl);
+    }
+    msgEl.textContent = message;
+  }
+
+  function friendlyMessage(field) {
+    if (field.validity.valueMissing) return 'This field is required.';
+    if (field.validity.typeMismatch && field.type === 'email') return 'Please enter a valid email address.';
+    if (field.validity.rangeUnderflow) return 'Value must be at least ' + field.min + '.';
+    if (field.validity.rangeOverflow) return 'Value must be at most ' + field.max + '.';
+    if (field.validity.tooLong) return 'Maximum length is ' + field.maxLength + ' characters.';
+    return field.validationMessage || 'Please check this field.';
+  }
+
   if (wizardForm) {
+    var inputs = wizardForm.querySelectorAll('input:not([type="hidden"]):not([type="checkbox"]), select, textarea');
+    var firstInvalid = null;
+
+    inputs.forEach(function (field) {
+      field.addEventListener('blur', function () {
+        if (!field.checkValidity()) {
+          showFieldError(field, friendlyMessage(field));
+        } else {
+          showFieldError(field, '');
+        }
+      });
+      field.addEventListener('input', function () {
+        if (field.classList.contains('gs-input-invalid') && field.checkValidity()) {
+          showFieldError(field, '');
+        }
+      });
+      field.addEventListener('change', function () {
+        if (field.classList.contains('gs-input-invalid') && field.checkValidity()) {
+          showFieldError(field, '');
+        }
+      });
+      field.addEventListener('invalid', function () {
+        showFieldError(field, friendlyMessage(field));
+        if (!firstInvalid) {
+          firstInvalid = field;
+          window.setTimeout(function () {
+            if (firstInvalid) {
+              firstInvalid.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              firstInvalid = null;
+            }
+          }, 10);
+        }
+      });
+    });
+
     wizardForm.addEventListener('submit', function () {
       var btn = wizardForm.querySelector('button[type="submit"]');
       if (btn && !btn.dataset.submitting) {
@@ -145,5 +266,12 @@
         }, 6000);
       }
     });
+  }
+
+  // Scroll server-side error alert into view on load
+  var serverAlert = document.querySelector('.gs-wizard-body .gs-alert-error');
+  if (serverAlert) {
+    serverAlert.setAttribute('tabindex', '-1');
+    serverAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 })();
