@@ -1,1 +1,78 @@
-<%- include('header') %><section class="panel"><h1>Facilitator login</h1><p><%= f.full_name %> · <%= f.number %></p><p><a href="/facilitators/<%= f.id %>/">Back to facilitator</a></p><% if(error){ %><p class="alert alert-danger" role="alert"><%= error %></p><% } %><p>Facilitators can view only their own details and current ID card. The temporary password must be changed at first sign-in. No staff role is assigned.</p><% if(account){ %><p>Username: <strong><%= account.username %></strong> · <%= account.active?'Active':'Inactive — reactivate in Administration → Accounts before resetting' %></p><% } %><form method="post"><input type="hidden" name="csrf" value="<%= csrf %>"><input type="hidden" name="revision" value="<%= f.revision %>"><input type="hidden" name="action" value="<%= account?'reset':'create' %>"><% if(account){ %><input type="hidden" name="account_revision" value="<%= account.revision %>"><% }else{ %><label>Username *<input class="form-control mb-3" name="username" required minlength="3" maxlength="150" pattern="[a-zA-Z0-9_.-]{3,150}" value="<%= f.number.toLowerCase() %>" autocomplete="off"></label><label>Account email (optional)<input class="form-control mb-3" type="email" name="email" maxlength="254" value="<%= email %>"></label><% } %><p>Leave both password fields blank to generate a secure temporary password. It is shown once after saving.</p><label>Temporary password<input class="form-control mb-3" name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password"></label><label>Confirm temporary password<input class="form-control mb-3" name="confirm_password" type="password" maxlength="256" autocomplete="new-password"></label><label>Reason *<textarea class="form-control mb-3" name="reason" required maxlength="2000"></textarea></label><button class="btn btn-primary" <%= account&&!account.active?'disabled':'' %>><%= account?'Reset temporary password':'Allocate login' %></button></form></section><%- include('footer') %>
+<%- include('header') %>
+<a class="gs-btn gs-btn-ghost mb-3" href="/facilitators/<%= f.id %>/">← Back to facilitator</a>
+
+<section class="gs-card gs-centered-card">
+  <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span><%= f.number %></p>
+  <h1>Facilitator login</h1>
+  <p class="gs-page-sub mb-3"><%= f.full_name %></p>
+
+  <% if (error) { %>
+    <div class="gs-alert gs-alert-error" role="alert"><%= error %></div>
+  <% } %>
+
+  <div class="gs-alert gs-alert-info">
+    Facilitators can view only their own details and current ID card. The temporary password must be changed at first sign-in. No staff role is assigned.
+  </div>
+
+  <% if (account) { %>
+    <div class="gs-review-card">
+      <dl class="gs-review-data">
+        <dt>Username</dt>
+        <dd><strong><%= account.username %></strong></dd>
+        <dt>Status</dt>
+        <dd>
+          <span class="gs-status-pill <%= account.active ? 'is-approved' : 'is-danger' %>">
+            <%= account.active ? 'Active' : 'Inactive — reactivate in Administration → Accounts before resetting' %>
+          </span>
+        </dd>
+      </dl>
+    </div>
+  <% } %>
+
+  <form method="post">
+    <input type="hidden" name="csrf" value="<%= csrf %>">
+    <input type="hidden" name="revision" value="<%= f.revision %>">
+    <input type="hidden" name="action" value="<%= account ? 'reset' : 'create' %>">
+
+    <% if (account) { %>
+      <input type="hidden" name="account_revision" value="<%= account.revision %>">
+    <% } else { %>
+      <div class="gs-field-group">
+        <label for="fac-username">Username *</label>
+        <input class="form-control" id="fac-username" name="username" required minlength="3" maxlength="150" pattern="[a-zA-Z0-9_.-]{3,150}" value="<%= f.number.toLowerCase() %>" autocomplete="off">
+      </div>
+      <div class="gs-field-group">
+        <label for="fac-email">Account email (optional)</label>
+        <input class="form-control" id="fac-email" type="email" name="email" maxlength="254" value="<%= email %>">
+      </div>
+    <% } %>
+
+    <p class="gs-muted-note">Leave both password fields blank to generate a secure temporary password. It is shown once after saving.</p>
+
+    <div class="gs-field-group">
+      <label for="fac-password">Temporary password</label>
+      <div class="gs-password-wrap">
+        <input class="form-control" id="fac-password" name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password">
+        <button type="button" class="gs-password-toggle" data-toggle-password="fac-password" aria-pressed="false">Show</button>
+      </div>
+    </div>
+
+    <div class="gs-field-group">
+      <label for="fac-confirm">Confirm temporary password</label>
+      <div class="gs-password-wrap">
+        <input class="form-control" id="fac-confirm" name="confirm_password" type="password" maxlength="256" autocomplete="new-password">
+        <button type="button" class="gs-password-toggle" data-toggle-password="fac-confirm" aria-pressed="false">Show</button>
+      </div>
+    </div>
+
+    <div class="gs-field-group">
+      <label for="fac-reason">Reason *</label>
+      <textarea class="form-control" id="fac-reason" name="reason" required maxlength="2000"></textarea>
+    </div>
+
+    <button class="gs-btn gs-btn-lime w-100" <%= account && !account.active ? 'disabled' : '' %>>
+      <%= account ? 'Reset temporary password' : 'Allocate login' %>
+    </button>
+  </form>
+</section>
+<%- include('footer') %>
