@@ -50,3 +50,42 @@ export function newsRoutes(db,cfg){const r=express.Router();
  r.post('/news/:id/',async(req,res)=>{if(!await budget(db,cfg.secret,'news-review',req.session.userId,100,3600000))throw new FormError('Please try again later.',429);await reviewNews(db,req.session.userId,req.params.id,req.body);res.redirect('/news/'+req.params.id+'/');});
  return r;
 }
+
+export function publicNewsFeed(db,cfg){
+ const r=express.Router();
+ r.get('/api/news/',async(req,res)=>{
+  res.set({'Cache-Control':'public, max-age=60','Access-Control-Allow-Origin':'https://gramaswaraj.in'});
+  try{
+   if(!await budget(db,cfg.secret,'public-news-api',req.ip,120,3600000))
+    return res.status(429).json({error:'Too many requests.'});
+   const rawLimit=Number(req.query.limit||20);
+   const limit=Number.isInteger(rawLimit)?Math.min(50,Math.max(1,rawLimit)):20;
+   const district=typeof req.query.district==='string'?req.query.district.trim().slice(0,30):'';
+   const panchayat=typeof req.query.panchayat==='string'?req.query.panchayat.trim().slice(0,30):'';
+   const rows=(await db.all(newsSelectFor(db)+" WHERE n.status='APPROVED' ORDER BY n.submitted_at DESC LIMIT 200"));
+   const items=rows
+    .filter(row=>(!district||row.district_code===district)&&(!panchayat||row.panchayat_code===panchayat))
+    .slice(0,limit)
+    .map(row=>{
+     let hashtags=[];
+     try{const parsed=JSON.parse(row.hashtags||'[]');if(Array.isArray(parsed))hashtags=parsed;}catch{}
+     return {
+      number:row.number,
+      heading:row.heading,
+      content:row.content,
+      hashtags,
+      language:row.language,
+      programme_date:row.programme_date,
+      panchayat_name:row.panchayat_name,
+      district_name:row.district_name,
+      author_name:row.author_name,
+      submitted_at:row.submitted_at?new Date(Number(row.submitted_at)).toISOString():null,
+     };
+    });
+   res.json({count:items.length,items});
+  }catch{
+   res.status(503).json({error:'News feed temporarily unavailable.'});
+  }
+ });
+ return r;
+}

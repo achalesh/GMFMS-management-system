@@ -1,4 +1,4 @@
-import {newsRoutes,newsUploadMiddleware} from './news-routes.js';
+import {newsRoutes,newsUploadMiddleware,publicNewsFeed} from './news-routes.js';
 import {newsStaff} from './news.js';
 import {trainingRoutes} from './training-routes.js';
 import {announcementRoutes} from './announcement-routes.js';
@@ -31,6 +31,7 @@ export async function createApp(db,cfg){
  app.get('/health/live/',(req,res)=>res.json({status:'ok'}));
  app.get('/health/ready/',async(req,res)=>{try{const rows=await db.all('SELECT MAX(version) AS version FROM gmf_schema');if(rows[0]?.version!==schemaVersion)throw Error();await settings(db,'system');res.json({status:'ready'});}catch{res.status(503).json({status:'unavailable'});}});
  app.use(publicVerification(db,cfg));
+ app.use(publicNewsFeed(db,cfg));
  app.use(express.urlencoded({extended:false,limit:'32kb',parameterLimit:100}));
  app.use(session({name:'gmf.sid',secret:cfg.secret,store:new DatabaseSessions(db),resave:false,saveUninitialized:false,rolling:true,cookie:{httpOnly:true,secure:cfg.production,sameSite:'lax',maxAge:1800000}}));
  app.use(async(req,res,next)=>{
