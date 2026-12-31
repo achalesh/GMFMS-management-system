@@ -1,0 +1,30 @@
+<%- include('header') %>
+<a class="gs-btn gs-btn-ghost mb-3" href="/my/">← Back to my profile / തിരികെ</a>
+
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>NOTICES</p>
+    <h1>Announcements / അറിയിപ്പുകൾ</h1>
+    <p class="gs-page-sub">Official updates for <%= f.panchayat_name %> and your district.</p>
+  </div>
+</section>
+
+<section class="gs-card">
+  <% if (!rows.length) { %>
+    <div class="gs-empty-state">No active announcements right now. / ഇപ്പോൾ പുതിയ അറിയിപ്പുകൾ ഇല്ല.</div>
+  <% } else { %>
+    <div class="d-grid gap-3">
+      <% rows.forEach(a => { %>
+        <article class="gs-review-card mb-0">
+          <div class="gs-review-card-head">
+            <h2 class="h6 fw-bold mb-0"><%= a.title %></h2>
+            <span class="gs-status-pill <%= a.priority === 'IMPORTANT' ? 'is-warn' : 'is-submitted' %>"><%= a.priority %></span>
+          </div>
+          <p class="mb-2"><%= a.body %></p>
+          <p class="gs-muted-note mb-0"><%= new Date(Number(a.created_at)).toISOString().slice(0, 10) %><%= a.expires_on ? ' · Valid until ' + a.expires_on : '' %></p>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+<%- include('footer') %>

@@ -5,6 +5,8 @@ import {FormError} from './registration-fields.js';
 import {budget} from './security.js';
 import {provisionFacilitatorAccount,ownFacilitator,ownCard,updateOwnProfile} from './facilitator-accounts.js';
 import {sendMail,facilitatorLoginEmail} from './mailer.js';
+import {announcementsForFacilitator} from './announcement-routes.js';
+import {personalTrainings} from './trainings.js';
 import {cardState,authorization} from './cards.js';
 import {auditChange} from './administration.js';
 export function facilitatorAccountRoutes(db,cfg){const r=express.Router();
@@ -39,7 +41,24 @@ export function facilitatorAccountRoutes(db,cfg){const r=express.Router();
   res.render('facilitator-credentials',{credentials,origin:cfg.origin,mailStatus});
  }catch(error){if(!(error instanceof FormError)||error.status!==400)throw error;res.status(400);await accountPage(req,res,error.message);}
  });
- r.get('/my/',async(req,res)=>{const profile=await ownFacilitator(db,req.session.userId);const card=(await db.all("SELECT id,number,status,source_hash,valid_until FROM gmf_cards WHERE facilitator_id=? AND status='ISSUED' ORDER BY version DESC LIMIT 1",[profile.f.id]))[0];res.render('facilitator-home',{...profile,updated:req.query.updated==='1',status:await authorization(db,profile.f),currentCard:card&&await cardState(db,card,profile.f,cfg)==='CURRENT'?card:null});});
+ r.get('/my/',async(req,res)=>{
+  const profile=await ownFacilitator(db,req.session.userId);
+  const card=(await db.all("SELECT id,number,status,source_hash,valid_until FROM gmf_cards WHERE facilitator_id=? AND status='ISSUED' ORDER BY version DESC LIMIT 1",[profile.f.id]))[0];
+  const currentCard=card&&await cardState(db,card,profile.f,cfg)==='CURRENT'?card:null;
+  const newsRows=await db.all('SELECT status FROM gmf_news WHERE facilitator_id=?',[profile.f.id]);
+  const trainingRows=await personalTrainings(db,req.session.userId);
+  const activeTrainings=trainingRows.filter(t=>t.assignment_state==='ASSIGNED'&&t.status!=='CANCELLED');
+  const announcements=await announcementsForFacilitator(db,profile.f);
+  const stats={
+   newsTotal:newsRows.length,
+   newsApproved:newsRows.filter(n=>n.status==='APPROVED').length,
+   trainingsAssigned:activeTrainings.length,
+   trainingsAttended:activeTrainings.filter(t=>['PRESENT','LATE'].includes(t.attendance)).length,
+   announcementCount:announcements.length,
+   cardStatus:currentCard?'CURRENT':(card?'OUTDATED':'NONE'),
+  };
+  res.render('facilitator-home',{...profile,updated:req.query.updated==='1',status:await authorization(db,profile.f),currentCard,stats,announcements:announcements.slice(0,3)});
+ });
  async function editProfile(req,res,error='',values=null){
  const profile=await ownFacilitator(db,req.session.userId);
  const pending=(await db.all("SELECT id FROM gmf_approved_corrections WHERE application_id=? AND state IN ('OPEN','SUBMITTED')",[profile.f.application_id])).length>0;

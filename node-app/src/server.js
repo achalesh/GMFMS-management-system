@@ -9,6 +9,9 @@ try{
  // Versions 7–11 add correction history, personal accounts, training and private news/media tables.
  if([6,7,8,9,10].includes(versions[0]?.version)&&schemaVersion===11){await migrate(db);versions=await db.all('SELECT MAX(version) AS version FROM gmf_schema');}
  if(versions[0]?.version!==schemaVersion)throw Error('Run database migration first');
+ // Ensure additive tables exist cleanly without breaking schema 11 checks
+ await db.run(`CREATE TABLE IF NOT EXISTS gmf_announcements (id VARCHAR(36) PRIMARY KEY, title VARCHAR(180) NOT NULL, body TEXT NOT NULL, priority VARCHAR(20) NOT NULL DEFAULT 'INFO', scope VARCHAR(10) NOT NULL DEFAULT 'STATE', district_code VARCHAR(30), block_code VARCHAR(30), expires_on VARCHAR(10) NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1, created_by VARCHAR(36) NOT NULL, created_at BIGINT NOT NULL)`);
+ await db.run(`CREATE TABLE IF NOT EXISTS gmf_password_resets (id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36) NOT NULL, digest VARCHAR(64) NOT NULL UNIQUE, expires_at BIGINT NOT NULL, used INTEGER NOT NULL DEFAULT 0, created_at BIGINT NOT NULL)`);
  const app=await createApp(db,cfg);const server=app.listen(cfg.port,cfg.production?'0.0.0.0':'127.0.0.1',()=>console.log(`Gramaswaraj listening on port ${cfg.port}`));
  for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>server.close(async()=>{await db.close();process.exit(0);}));
 }catch{console.error('Startup failed. Check configuration and run db:migrate first.');process.exitCode=1;}

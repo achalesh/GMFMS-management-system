@@ -5,6 +5,9 @@ import {today} from './registry.js';
 import {placesFor} from './reports.js';
 import {budget} from './security.js';
 import {attendanceLabels,trainingStatuses,trainingCapability,trainingVisible,trainingRows,trainingRecord,trainingRoster,assignableFacilitators,createTraining,trainingAction,personalTrainings,facilitatorTrainingHistory} from './trainings.js';
+import {ownFacilitator} from './facilitator-accounts.js';
+import {verificationToken} from './cards.js';
+import {renderTrainingCertificate} from './certificate.js';
 export function trainingRoutes(db,cfg){const r=express.Router();
  const queryText=(value,max=150)=>{if(value===undefined)return '';if(typeof value!=='string'||value.length>max)throw new FormError('Invalid training search.');return value.trim();};
  async function createPage(req,res,error=''){
@@ -28,5 +31,21 @@ export function trainingRoutes(db,cfg){const r=express.Router();
  r.post('/trainings/:id/',async(req,res)=>{if(!await budget(db,cfg.secret,'training-change',req.session.userId,300,3600000))throw new FormError('Too many training changes. Try again later.',429);try{await trainingAction(db,req.session.userId,req.params.id,req.body);res.redirect(`/trainings/${req.params.id}/`);}catch(error){if(!(error instanceof FormError)||error.status===403||error.status===404)throw error;res.status(error.status);await detail(req,res,error.message);}});
  r.get('/facilitators/:id/trainings/',async(req,res)=>{const history=await facilitatorTrainingHistory(db,res.locals.user,req.params.id);res.render('training-history',{...history,attendanceLabels,personal:false});});
  r.get('/my/trainings/',async(req,res)=>{const rows=await personalTrainings(db,req.session.userId);res.render('training-history',{rows,attendanceLabels,personal:true,f:null});});
+ r.get('/my/trainings/:id/certificate/',async(req,res)=>{
+  const {f}=await ownFacilitator(db,req.session.userId);
+  const rows=await personalTrainings(db,req.session.userId);
+  const t=rows.find(row=>row.id===req.params.id&&row.assignment_state==='ASSIGNED'&&['PRESENT','LATE'].includes(row.attendance));
+  if(!t)throw new FormError('Certificate is available only for trainings where your attendance is marked Present or Late.',404);
+  const district=(await db.all('SELECT name FROM gmf_districts WHERE code=?',[f.district_code]))[0]?.name||f.district_code;
+  const token=await verificationToken(db,f.id);
+  const verifyUrl=token?`${cfg.origin}/verify/${token}/`:null;
+  const bytes=await renderTrainingCertificate({
+   name:f.full_name,number:f.number,panchayat:f.panchayat_name,district,
+   title:t.title,trainer:t.trainer,session_date:t.session_date,mode:t.mode,venue:t.venue,
+   attendance:t.attendance,verifyUrl,organization:res.locals.organization?.name,
+  });
+  res.set('Cache-Control','no-store');
+  res.attachment(`Certificate-${f.number}-${t.session_date}.pdf`).type('pdf').send(bytes);
+ });
  return r;
 }

@@ -71,6 +71,7 @@
             <a href="/my/">My profile / എന്റെ വിവരങ്ങൾ</a>
             <a href="/my/news/">My news / എന്റെ വാർത്തകൾ</a>
             <a href="/my/trainings/">My trainings / എന്റെ പരിശീലനങ്ങൾ</a>
+            <a href="/my/announcements/">Notices / അറിയിപ്പുകൾ</a>
             <a href="/accounts/password/">Change password</a>
           <% } else { %>
             <a href="/">Dashboard</a>
@@ -79,6 +80,7 @@
             <a href="/facilitators/">Facilitators</a>
             <a href="/reports/">Reports</a>
             <a href="/trainings/">Trainings / പരിശീലനങ്ങൾ</a>
+            <% if(can('trainings.manage')||can('accounts.manage')){ %><a href="/announcements/">Notices</a><% } %>
             <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
             <a href="/accounts/password/">Change password</a>
             <% if(can('accounts.manage')||can('organization.change')||can('system.change')||can('audit.view')){ %>

@@ -16,9 +16,51 @@
     <a class="gs-btn gs-btn-lime" href="/my/news/new/">Submit news / വാർത്ത സമർപ്പിക്കുക</a>
     <a class="gs-btn gs-btn-navy" href="/my/trainings/">My trainings / പരിശീലനങ്ങളും ഹാജറും</a>
     <a class="gs-btn gs-btn-ghost" href="/my/news/">My news / എന്റെ വാർത്തകൾ</a>
+    <a class="gs-btn gs-btn-ghost" href="/my/announcements/">Notices / അറിയിപ്പുകൾ</a>
     <a class="gs-btn gs-btn-ghost" href="/my/profile/edit/">Edit my profile / വിവരങ്ങൾ പുതുക്കുക</a>
   </div>
 </section>
+
+<% if (typeof stats !== 'undefined' && stats) { %>
+  <div class="gs-kpi-grid mb-4">
+    <section class="gs-kpi-card <%= stats.cardStatus === 'CURRENT' ? 'is-accent' : 'is-warn' %>">
+      <strong class="gs-kpi-value"><%= stats.cardStatus %></strong>
+      <span class="gs-kpi-label">ID Card Status</span>
+    </section>
+    <section class="gs-kpi-card is-accent">
+      <strong class="gs-kpi-value"><%= stats.newsApproved %> / <%= stats.newsTotal %></strong>
+      <span class="gs-kpi-label">News Approved / Submitted</span>
+    </section>
+    <section class="gs-kpi-card">
+      <strong class="gs-kpi-value"><%= stats.trainingsAttended %> / <%= stats.trainingsAssigned %></strong>
+      <span class="gs-kpi-label">Trainings Attended</span>
+    </section>
+    <section class="gs-kpi-card <%= stats.announcementCount > 0 ? 'is-warn' : '' %>">
+      <strong class="gs-kpi-value"><%= stats.announcementCount %></strong>
+      <span class="gs-kpi-label">Active Notices / അറിയിപ്പുകൾ</span>
+    </section>
+  </div>
+<% } %>
+
+<% if (typeof announcements !== 'undefined' && announcements && announcements.length) { %>
+  <section class="gs-card mb-4">
+    <div class="gs-review-card-head">
+      <h2>Latest notices / അറിയിപ്പുകൾ</h2>
+      <a class="gs-edit-link" href="/my/announcements/">View all</a>
+    </div>
+    <div class="d-grid gap-2">
+      <% announcements.forEach(a => { %>
+        <div class="gs-review-card mb-0">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+            <strong><%= a.title %></strong>
+            <span class="gs-status-pill <%= a.priority === 'IMPORTANT' ? 'is-warn' : 'is-submitted' %>"><%= a.priority %></span>
+          </div>
+          <p class="mb-0 gs-muted-note"><%= a.body %></p>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+<% } %>
 
 <section class="gs-card mb-4">
   <div class="gs-review-card-head">

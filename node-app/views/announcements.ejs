@@ -1,0 +1,90 @@
+<%- include('header') %>
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>BROADCAST</p>
+    <h1>Announcements / അറിയിപ്പുകൾ</h1>
+    <p class="gs-page-sub">Post notices visible to facilitators across Kerala, a district, or a block.</p>
+  </div>
+</section>
+
+<section class="gs-card mb-4">
+  <h2 class="h5 fw-bold mb-3">Publish announcement</h2>
+  <form method="post" action="/announcements/">
+    <input type="hidden" name="csrf" value="<%= csrf %>">
+    <div class="gs-field-group">
+      <label for="ann-title">Title *</label>
+      <input class="form-control" id="ann-title" name="title" maxlength="180" required>
+    </div>
+    <div class="gs-field-group">
+      <label for="ann-body">Message *</label>
+      <textarea class="form-control" id="ann-body" name="body" maxlength="2000" rows="3" required></textarea>
+    </div>
+    <div class="gs-fac-filters mb-3">
+      <div>
+        <label for="ann-priority">Priority</label>
+        <select class="form-select" id="ann-priority" name="priority">
+          <option value="INFO">Normal</option>
+          <option value="IMPORTANT">Important</option>
+        </select>
+      </div>
+      <div>
+        <label for="ann-scope">Scope</label>
+        <select class="form-select" id="ann-scope" name="scope">
+          <option value="STATE">All Kerala (STATE)</option>
+          <option value="DISTRICT">District</option>
+          <option value="BLOCK">Block</option>
+        </select>
+      </div>
+      <div>
+        <label for="ann-district">District (if scoped)</label>
+        <select class="form-select" id="ann-district" name="district">
+          <option value="">—</option>
+          <% districts.forEach(d => { %><option value="<%= d.code %>"><%= d.name %></option><% }) %>
+        </select>
+      </div>
+      <div>
+        <label for="ann-expires">Expires on (optional)</label>
+        <input class="form-control" id="ann-expires" name="expires_on" type="date">
+      </div>
+    </div>
+    <div class="gs-field-group">
+      <label for="ann-block">Block (only for BLOCK scope)</label>
+      <select class="form-select" id="ann-block" name="block">
+        <option value="">—</option>
+        <% blocks.forEach(b => { %><option value="<%= b.code %>"><%= b.name %> (<%= b.district_code %>)</option><% }) %>
+      </select>
+    </div>
+    <button class="gs-btn gs-btn-lime">Publish announcement</button>
+  </form>
+</section>
+
+<section class="gs-table-card">
+  <div class="gs-table-head">
+    <h2>Active announcements</h2>
+    <span class="gs-badge gs-badge-optional"><%= rows.length %></span>
+  </div>
+  <% if (!rows.length) { %>
+    <div class="gs-empty-state">No announcements published yet.</div>
+  <% } else { %>
+    <div class="d-grid gap-3">
+      <% rows.forEach(a => { %>
+        <article class="gs-review-card mb-0">
+          <div class="gs-review-card-head">
+            <div>
+              <span class="gs-status-pill <%= a.priority === 'IMPORTANT' ? 'is-warn' : 'is-submitted' %>"><%= a.priority %></span>
+              <span class="gs-badge gs-badge-optional ms-1"><%= a.scope %><%= a.district_code ? ' · ' + a.district_code : '' %><%= a.block_code ? ' · ' + a.block_code : '' %></span>
+              <h3 class="h6 fw-bold mt-2 mb-0"><%= a.title %></h3>
+            </div>
+            <form method="post" action="/announcements/<%= a.id %>/delete/">
+              <input type="hidden" name="csrf" value="<%= csrf %>">
+              <button class="gs-btn-xs gs-btn-xs-ghost">Remove</button>
+            </form>
+          </div>
+          <p class="mb-1"><%= a.body %></p>
+          <p class="gs-muted-note mb-0">By <%= a.author || 'Admin' %> · <%= new Date(Number(a.created_at)).toISOString().slice(0, 10) %><%= a.expires_on ? ' · Expires ' + a.expires_on : '' %></p>
+        </article>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+<%- include('footer') %>

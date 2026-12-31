@@ -61,6 +61,9 @@
             <td>
               <span class="gs-status-pill <%= ['PRESENT','LATE'].includes(t.attendance) ? 'is-approved' : t.attendance === 'ABSENT' ? 'is-danger' : 'is-warn' %>"><%= attendanceLabels[t.attendance] %></span>
               <% if (t.arrival_time) { %><br><span class="gs-muted-note"><%= t.arrival_time %> IST</span><% } %>
+              <% if (personal && t.assignment_state === 'ASSIGNED' && ['PRESENT','LATE'].includes(t.attendance)) { %>
+                <br><a class="gs-btn-xs gs-btn-xs-lime mt-2" href="/my/trainings/<%= t.id %>/certificate/">Certificate (PDF)</a>
+              <% } %>
             </td>
             <td><%= t.attendance_note || '—' %></td>
           </tr>
