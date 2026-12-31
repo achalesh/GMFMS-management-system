@@ -39,7 +39,8 @@ export async function migrate(db){
  `CREATE TABLE IF NOT EXISTS gmf_budgets (id VARCHAR(64) PRIMARY KEY, hits INTEGER NOT NULL DEFAULT 0, expires_at BIGINT NOT NULL)`,
  `CREATE TABLE IF NOT EXISTS gmf_audit (id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36), action VARCHAR(100) NOT NULL, created_at BIGINT NOT NULL)`,
  `CREATE TABLE IF NOT EXISTS gmf_announcements (id VARCHAR(36) PRIMARY KEY, title VARCHAR(180) NOT NULL, body TEXT NOT NULL, priority VARCHAR(20) NOT NULL DEFAULT 'INFO', scope VARCHAR(10) NOT NULL DEFAULT 'STATE', district_code VARCHAR(30), block_code VARCHAR(30), expires_on VARCHAR(10) NOT NULL DEFAULT '', active INTEGER NOT NULL DEFAULT 1, created_by VARCHAR(36) NOT NULL, created_at BIGINT NOT NULL)`,
- `CREATE TABLE IF NOT EXISTS gmf_password_resets (id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36) NOT NULL, digest VARCHAR(64) NOT NULL UNIQUE, expires_at BIGINT NOT NULL, used INTEGER NOT NULL DEFAULT 0, created_at BIGINT NOT NULL)`
+ `CREATE TABLE IF NOT EXISTS gmf_password_resets (id VARCHAR(36) PRIMARY KEY, user_id VARCHAR(36) NOT NULL, digest VARCHAR(64) NOT NULL UNIQUE, expires_at BIGINT NOT NULL, used INTEGER NOT NULL DEFAULT 0, created_at BIGINT NOT NULL)`,
+ `CREATE TABLE IF NOT EXISTS gmf_editor_jobs (id VARCHAR(36) PRIMARY KEY, title VARCHAR(200) NOT NULL, video_path VARCHAR(500) NOT NULL DEFAULT '', news_id VARCHAR(36), assigned_to VARCHAR(36) NOT NULL, assigned_by VARCHAR(36) NOT NULL, due_date VARCHAR(10) NOT NULL, priority VARCHAR(15) NOT NULL DEFAULT 'NORMAL', status VARCHAR(20) NOT NULL DEFAULT 'PENDING', progress INTEGER NOT NULL DEFAULT 0, instructions TEXT NOT NULL, editor_notes TEXT NOT NULL, created_at BIGINT NOT NULL, updated_at BIGINT NOT NULL)`
  ];
  for(const sql of tables)await db.run(sql);
  await db.run('INSERT OR IGNORE INTO gmf_registration_policy(id) VALUES (1)');

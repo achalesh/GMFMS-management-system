@@ -81,6 +81,7 @@
             <a href="/reports/">Reports</a>
             <a href="/trainings/">Trainings / പരിശീലനങ്ങൾ</a>
             <% if(can('trainings.manage')||can('accounts.manage')){ %><a href="/announcements/">Notices</a><% } %>
+            <% if(can('editor_jobs.view')||can('editor_jobs.manage')){ %><a href="/editor-jobs/">Editor Jobs / ജോബ് കാർഡുകൾ</a><% } %>
             <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
             <a href="/accounts/password/">Change password</a>
             <% if(can('accounts.manage')||can('organization.change')||can('system.change')||can('audit.view')){ %>

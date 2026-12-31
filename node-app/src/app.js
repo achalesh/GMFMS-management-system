@@ -2,6 +2,7 @@ import {newsRoutes,newsUploadMiddleware,publicNewsFeed} from './news-routes.js';
 import {newsStaff} from './news.js';
 import {trainingRoutes} from './training-routes.js';
 import {announcementRoutes} from './announcement-routes.js';
+import {editorJobRoutes} from './editor-job-routes.js';
 import {passwordResetRoutes} from './password-reset-routes.js';
 import {facilitatorAccountRoutes} from './facilitator-account-routes.js';
 import {bilingual} from './registration-language.js';
@@ -74,6 +75,7 @@ export async function createApp(db,cfg){
  app.use(facilitatorAccountRoutes(db,cfg));
  app.use(trainingRoutes(db,cfg));
  app.use(announcementRoutes(db));
+ app.use(editorJobRoutes(db));
  app.use(administrationRoutes(db,cfg));
  app.use(staffApplications(db,cfg));
  app.use(lifecycleStaff(db,cfg));

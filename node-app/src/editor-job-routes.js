@@ -1,0 +1,134 @@
+import express from 'express';
+import {randomUUID} from 'node:crypto';
+import {can} from './policies.js';
+import {FormError} from './registration-fields.js';
+import {today} from './registry.js';
+import {auditChange} from './administration.js';
+
+export const jobStatuses={PENDING:'Pending',IN_PROGRESS:'In Progress',REVIEW:'Ready for Review',COMPLETED:'Completed'};
+export const jobPriorities={NORMAL:'Normal',HIGH:'High',URGENT:'Urgent'};
+
+export function editorJobRoutes(db){
+ const r=express.Router();
+
+ r.get('/editor-jobs/',async(req,res)=>{
+  const user=res.locals.user;
+  const canManage=can(user,'editor_jobs.manage');
+  const canView=can(user,'editor_jobs.view');
+  if(!canManage&&!canView)throw new FormError('Editor dashboard access denied.',403);
+
+  const todayStr=today();
+  const statusFilter=Object.hasOwn(jobStatuses,req.query.status)?req.query.status:'';
+  const editorFilter=typeof req.query.editor==='string'?req.query.editor.trim().slice(0,36):'';
+  const dueFilter=req.query.due==='today'?'today':'';
+
+  const allRows=await db.all(
+   `SELECT j.*, u.username AS editor_name, a.username AS assigned_by_name, n.heading AS news_heading, n.number AS news_number
+    FROM gmf_editor_jobs j
+    LEFT JOIN gmf_users u ON u.id=j.assigned_to
+    LEFT JOIN gmf_users a ON a.id=j.assigned_by
+    LEFT JOIN gmf_news n ON n.id=j.news_id
+    ORDER BY CASE j.status WHEN 'IN_PROGRESS' THEN 1 WHEN 'PENDING' THEN 2 WHEN 'REVIEW' THEN 3 ELSE 4 END,
+             CASE j.priority WHEN 'URGENT' THEN 1 WHEN 'HIGH' THEN 2 ELSE 3 END,
+             j.due_date ASC, j.created_at DESC`
+  );
+
+  const visible=canManage?allRows:allRows.filter(j=>j.assigned_to===user.id);
+  const filtered=visible.filter(j=>
+   (!statusFilter||j.status===statusFilter)&&
+   (!editorFilter||j.assigned_to===editorFilter)&&
+   (!dueFilter||j.due_date===todayStr)
+  );
+
+  const summary={
+   total:visible.length,
+   today:visible.filter(j=>j.due_date===todayStr&&j.status!=='COMPLETED').length,
+   pending:visible.filter(j=>j.status==='PENDING').length,
+   inProgress:visible.filter(j=>j.status==='IN_PROGRESS').length,
+   review:visible.filter(j=>j.status==='REVIEW').length,
+   completed:visible.filter(j=>j.status==='COMPLETED').length,
+  };
+
+  let editors=[];
+  let newsItems=[];
+  if(canManage){
+   editors=await db.all(
+    `SELECT DISTINCT u.id,u.username,u.email FROM gmf_users u
+     JOIN gmf_scopes s ON s.user_id=u.id
+     WHERE u.active=1 AND s.active=1 AND s.role IN ('INHOUSE_EDITOR','EDITOR')
+     ORDER BY u.username`
+   );
+   newsItems=await db.all(
+    `SELECT id,number,heading,programme_date FROM gmf_news
+     WHERE status IN ('SUBMITTED','APPROVED')
+     ORDER BY updated_at DESC LIMIT 80`
+   );
+  }
+
+  res.render('editor-jobs',{
+   rows:filtered,
+   summary,
+   editors,
+   newsItems,
+   canManage,
+   todayStr,
+   jobStatuses,
+   jobPriorities,
+   filters:{status:statusFilter,editor:editorFilter,due:dueFilter},
+   error:'',
+  });
+ });
+
+ r.post('/editor-jobs/',async(req,res)=>{
+  if(!can(res.locals.user,'editor_jobs.manage'))throw new FormError('Only admins/managers can assign job cards.',403);
+  const title=typeof req.body.title==='string'?req.body.title.trim().slice(0,200):'';
+  const videoPath=typeof req.body.video_path==='string'?req.body.video_path.trim().slice(0,500):'';
+  const newsId=typeof req.body.news_id==='string'&&req.body.news_id.trim()?req.body.news_id.trim().slice(0,36):null;
+  const assignedTo=typeof req.body.assigned_to==='string'?req.body.assigned_to.trim().slice(0,36):'';
+  const dueDate=typeof req.body.due_date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(req.body.due_date)?req.body.due_date:today();
+  const priority=Object.hasOwn(jobPriorities,req.body.priority)?req.body.priority:'NORMAL';
+  const instructions=typeof req.body.instructions==='string'?req.body.instructions.trim().slice(0,2000):'';
+
+  if(!title)throw new FormError('Enter a video / job title.');
+  if(!assignedTo)throw new FormError('Select an editor to assign this job card.');
+  const target=(await db.all('SELECT id FROM gmf_users WHERE id=? AND active=1',[assignedTo]))[0];
+  if(!target)throw new FormError('Selected editor account is unavailable.');
+
+  const id=randomUUID(),now=Date.now();
+  await db.run(
+   `INSERT INTO gmf_editor_jobs(id,title,video_path,news_id,assigned_to,assigned_by,due_date,priority,status,progress,instructions,editor_notes,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?, 'PENDING',0,?,'',?,?)`,
+   [id,title,videoPath,newsId,assignedTo,req.session.userId,dueDate,priority,instructions,now,now]
+  );
+  await auditChange(db,req.session.userId,'editor_job.assigned',id,title,{assigned_to:assignedTo,due_date:dueDate,priority});
+  res.redirect('/editor-jobs/');
+ });
+
+ r.post('/editor-jobs/:id/update/',async(req,res)=>{
+  const job=(await db.all('SELECT * FROM gmf_editor_jobs WHERE id=?',[req.params.id]))[0];
+  if(!job)throw new FormError('Job card not found.',404);
+  const canManage=can(res.locals.user,'editor_jobs.manage');
+  if(!canManage&&job.assigned_to!==res.locals.user.id)throw new FormError('Access denied.',403);
+
+  const status=Object.hasOwn(jobStatuses,req.body.status)?req.body.status:job.status;
+  const rawProgress=Number(req.body.progress);
+  const progress=status==='COMPLETED'?100:(Number.isFinite(rawProgress)?Math.min(100,Math.max(0,Math.round(rawProgress))):job.progress);
+  const notes=typeof req.body.editor_notes==='string'?req.body.editor_notes.trim().slice(0,2000):job.editor_notes;
+
+  await db.run(
+   'UPDATE gmf_editor_jobs SET status=?,progress=?,editor_notes=?,updated_at=? WHERE id=?',
+   [status,progress,notes,Date.now(),job.id]
+  );
+  await auditChange(db,req.session.userId,'editor_job.updated',job.id,`Updated status to ${status} (${progress}%)`,{status,progress});
+  res.redirect('/editor-jobs/');
+ });
+
+ r.post('/editor-jobs/:id/delete/',async(req,res)=>{
+  if(!can(res.locals.user,'editor_jobs.manage'))throw new FormError('Access denied.',403);
+  await db.run('DELETE FROM gmf_editor_jobs WHERE id=?',[req.params.id]);
+  await auditChange(db,req.session.userId,'editor_job.deleted',req.params.id,'Job card removed.',{});
+  res.redirect('/editor-jobs/');
+ });
+
+ return r;
+}
