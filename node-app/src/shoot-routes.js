@@ -12,6 +12,12 @@ export const shootStatuses={
  IN_EDIT:'Sent to Edit',
 };
 
+export const shootPriorities={
+ NORMAL:'Normal',
+ HIGH:'High',
+ URGENT:'Urgent',
+};
+
 export function shootRoutes(db){
  const r=express.Router();
 
@@ -30,10 +36,13 @@ export function shootRoutes(db){
 
   const segments=await db.all('SELECT id,name FROM gmf_editor_segments WHERE active=1 ORDER BY name ASC');
   const allRows=await db.all(
-   `SELECT s.*, u.username AS cameraman_name
+   `SELECT s.*, u.username AS cameraman_name, a.username AS assigned_by_name
     FROM gmf_shoots s
     LEFT JOIN gmf_users u ON u.id=s.cameraman_id
-    ORDER BY s.shoot_date DESC, s.created_at DESC`
+    LEFT JOIN gmf_users a ON a.id=s.assigned_by
+    ORDER BY CASE WHEN s.status='IN_EDIT' THEN 2 ELSE 1 END,
+             CASE COALESCE(s.priority,'NORMAL') WHEN 'URGENT' THEN 1 WHEN 'HIGH' THEN 2 ELSE 3 END,
+             s.shoot_date DESC, s.created_at DESC`
   );
 
   // Pure cameramen see only their own shoots; admins/managers/in-house editors see all shoots
@@ -70,6 +79,7 @@ export function shootRoutes(db){
    canViewAll,
    todayStr,
    shootStatuses,
+   shootPriorities,
    filters:{status:statusFilter,segment:segmentFilter,date:dateFilter,cameraman:cameramanFilter},
   });
  });
@@ -87,6 +97,7 @@ export function shootRoutes(db){
   const footagePath=typeof req.body.footage_path==='string'?req.body.footage_path.trim().slice(0,500):'';
   const clipsInfo=typeof req.body.clips_info==='string'?req.body.clips_info.trim().slice(0,150):'';
   const status=Object.hasOwn(shootStatuses,req.body.status)?req.body.status:'SHOT';
+  const priority=Object.hasOwn(shootPriorities,req.body.priority)?req.body.priority:'NORMAL';
   const notes=typeof req.body.notes==='string'?req.body.notes.trim().slice(0,2000):'';
   const cameramanId=(canManage&&typeof req.body.cameraman_id==='string'&&req.body.cameraman_id.trim())?req.body.cameraman_id.trim().slice(0,36):user.id;
 
@@ -94,11 +105,11 @@ export function shootRoutes(db){
 
   const id=randomUUID(),now=Date.now();
   await db.run(
-   `INSERT INTO gmf_shoots(id,segment_name,title,shoot_date,location,camera_gear,footage_path,clips_info,status,notes,cameraman_id,created_at,updated_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-   [id,segmentName,title,shootDate,location,cameraGear,footagePath,clipsInfo,status,notes,cameramanId,now,now]
+   `INSERT INTO gmf_shoots(id,segment_name,title,shoot_date,location,camera_gear,footage_path,clips_info,priority,status,notes,cameraman_id,assigned_by,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+   [id,segmentName,title,shootDate,location,cameraGear,footagePath,clipsInfo,priority,status,notes,cameramanId,user.id,now,now]
   );
-  await auditChange(db,user.id,'shoot.logged',id,title,{segment_name:segmentName,shoot_date:shootDate,status});
+  await auditChange(db,user.id,'shoot.logged',id,title,{segment_name:segmentName,shoot_date:shootDate,priority,status});
   res.redirect('/shoots/');
  });
 

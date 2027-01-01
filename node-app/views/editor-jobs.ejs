@@ -98,13 +98,13 @@
           <select class="form-select" id="job-segment" name="segment_name">
             <option value="">— Select segment —</option>
             <% segments.forEach(seg => { %>
-              <option value="<%= seg.name %>"><%= seg.name %></option>
+              <option value="<%= seg.name %>" <%= prefill && prefill.segment_name === seg.name ? 'selected' : '' %>><%= seg.name %></option>
             <% }) %>
           </select>
         </div>
         <div class="col-md-5">
           <label for="job-title">Title *</label>
-          <input class="form-control" id="job-title" name="title" maxlength="200" required placeholder="e.g. Gramasabha Highlight — Idukki">
+          <input class="form-control" id="job-title" name="title" maxlength="200" required value="<%= prefill ? prefill.title : '' %>" placeholder="e.g. Gramasabha Highlight — Idukki">
         </div>
         <div class="col-md-3">
           <label for="job-part">Part</label>
@@ -130,7 +130,7 @@
           <label for="job-priority">Priority</label>
           <select class="form-select" id="job-priority" name="priority">
             <% Object.entries(jobPriorities).forEach(([k,v]) => { %>
-              <option value="<%= k %>"><%= v %></option>
+              <option value="<%= k %>" <%= prefill && prefill.priority === k ? 'selected' : '' %>><%= v %></option>
             <% }) %>
           </select>
         </div>
@@ -139,7 +139,7 @@
       <div class="row g-3 mb-3">
         <div class="col-md-6">
           <label for="job-path">Video / folder path (NAS, Drive or local)</label>
-          <input class="form-control" id="job-path" name="video_path" maxlength="500" placeholder="e.g. \\NAS\Raw\2026-12\IDK-001 or Google Drive link">
+          <input class="form-control" id="job-path" name="video_path" maxlength="500" value="<%= prefill ? prefill.video_path : '' %>" placeholder="e.g. \\NAS\Raw\2026-12\IDK-001 or Google Drive link">
         </div>
         <div class="col-md-6">
           <label for="job-news">Link facilitator news story (optional)</label>
@@ -154,7 +154,7 @@
 
       <div class="gs-field-group">
         <label for="job-instructions">Editing instructions / notes</label>
-        <textarea class="form-control" id="job-instructions" name="instructions" maxlength="2000" rows="2" placeholder="Duration, lower-thirds, aspect ratio, or delivery details..."></textarea>
+        <textarea class="form-control" id="job-instructions" name="instructions" maxlength="2000" rows="2" placeholder="Duration, lower-thirds, aspect ratio, or delivery details..."><%= prefill ? prefill.instructions : '' %></textarea>
       </div>
 
       <button class="gs-btn gs-btn-lime">Assign job card</button>

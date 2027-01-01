@@ -102,7 +102,22 @@ export function editorJobRoutes(db){
   let editors=[];
   let newsItems=[];
   let attendanceLog=[];
+  let prefill=null;
   if(canManage){
+   const fromShootId=typeof req.query.from_shoot==='string'?req.query.from_shoot.trim().slice(0,36):'';
+   if(fromShootId){
+    const sh=(await db.all('SELECT * FROM gmf_shoots WHERE id=?',[fromShootId]))[0];
+    if(sh){
+     prefill={
+      shoot_id:sh.id,
+      segment_name:sh.segment_name||'',
+      title:sh.title||'',
+      video_path:sh.footage_path||'',
+      priority:Object.hasOwn(jobPriorities,sh.priority)?sh.priority:'NORMAL',
+      instructions:[sh.location?`Location: ${sh.location}`:'',sh.clips_info?`Clips: ${sh.clips_info}`:'',sh.notes||''].filter(Boolean).join(' | '),
+     };
+    }
+   }
    editors=await db.all(
     `SELECT DISTINCT u.id,u.username,u.email FROM gmf_users u
      JOIN gmf_scopes s ON s.user_id=u.id
@@ -143,6 +158,7 @@ export function editorJobRoutes(db){
    focusSegmentInput:req.query.segments==='open',
    editors,
    newsItems,
+   prefill,
    canManage,
    todayStr,
    jobStatuses,

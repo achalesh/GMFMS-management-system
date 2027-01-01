@@ -67,11 +67,19 @@
       </div>
 
       <div class="row g-3 mb-3">
-        <div class="col-md-<%= canManage ? '5' : '8' %>">
+        <div class="col-md-<%= canManage ? '4' : '6' %>">
           <label for="shoot-path">Footage / file path (NAS, Hard disk, Drive)</label>
           <input class="form-control" id="shoot-path" name="footage_path" maxlength="500" placeholder="e.g. \\NAS\Raw\2027-01\Shoot-001">
         </div>
-        <div class="col-md-<%= canManage ? '3' : '4' %>">
+        <div class="col-md-<%= canManage ? '2' : '3' %>">
+          <label for="shoot-priority">Priority</label>
+          <select class="form-select" id="shoot-priority" name="priority">
+            <% Object.entries(shootPriorities).forEach(([k,v]) => { %>
+              <option value="<%= k %>"><%= v %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-<%= canManage ? '3' : '3' %>">
           <label for="shoot-status">Status</label>
           <select class="form-select" id="shoot-status" name="status">
             <% Object.entries(shootStatuses).forEach(([k,v]) => { %>
@@ -80,7 +88,7 @@
           </select>
         </div>
         <% if (canManage) { %>
-          <div class="col-md-4">
+          <div class="col-md-3">
             <label for="shoot-cam">Cameraman</label>
             <select class="form-select" id="shoot-cam" name="cameraman_id">
               <option value="">Myself (<%= user.username %>)</option>
@@ -158,6 +166,7 @@
         <details class="gs-review-card mb-0">
           <summary class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1">
             <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="gs-badge <%= s.priority === 'URGENT' ? 'gs-badge-required' : (s.priority === 'HIGH' ? 'gs-badge-warn' : 'gs-badge-optional') %>"><%= shootPriorities[s.priority] || 'Normal' %></span>
               <span class="gs-status-pill <%= s.status === 'IN_EDIT' || s.status === 'TRANSFERRED' ? 'is-approved' : (s.status === 'SHOT' ? 'is-submitted' : 'is-warn') %>"><%= shootStatuses[s.status] || s.status %></span>
               <% if (s.segment_name) { %>
                 <span class="gs-badge gs-badge-optional"><%= s.segment_name %></span>
@@ -174,17 +183,23 @@
           <div class="mt-3 pt-3 border-top">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
               <div class="small">
+                <% if (s.assigned_by_name) { %><p class="mb-1"><strong>Assigned / logged by:</strong> <%= s.assigned_by_name %></p><% } %>
                 <% if (s.location) { %><p class="mb-1"><strong>Location:</strong> <%= s.location %></p><% } %>
                 <% if (s.camera_gear) { %><p class="mb-1"><strong>Camera / Gear:</strong> <%= s.camera_gear %></p><% } %>
                 <% if (s.clips_info) { %><p class="mb-1"><strong>Clips / Duration:</strong> <%= s.clips_info %></p><% } %>
                 <% if (s.notes) { %><p class="mb-1"><strong>Notes:</strong> <%= s.notes %></p><% } %>
               </div>
-              <% if (canManage || s.cameraman_id === user.id) { %>
-                <form method="post" action="/shoots/<%= s.id %>/delete/">
-                  <input type="hidden" name="csrf" value="<%= csrf %>">
-                  <button class="gs-btn-xs gs-btn-xs-ghost">Remove</button>
-                </form>
-              <% } %>
+              <div class="d-flex flex-wrap gap-2">
+                <% if (canManage && can('editor_jobs.manage')) { %>
+                  <a class="gs-btn-xs gs-btn-xs-navy" href="/editor-jobs/?from_shoot=<%= s.id %>">Send to Editor →</a>
+                <% } %>
+                <% if (canManage || s.cameraman_id === user.id) { %>
+                  <form method="post" action="/shoots/<%= s.id %>/delete/">
+                    <input type="hidden" name="csrf" value="<%= csrf %>">
+                    <button class="gs-btn-xs gs-btn-xs-ghost">Remove</button>
+                  </form>
+                <% } %>
+              </div>
             </div>
 
             <% if (s.footage_path) { %>
