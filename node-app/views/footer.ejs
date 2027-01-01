@@ -1,4 +1,7 @@
   </main>
+  <% if(user && !user.facilitator_id && can('accounts.manage')){ %>
+    </div>
+  <% } %>
 
   <footer class="gs-footer">
     <div class="gs-container">

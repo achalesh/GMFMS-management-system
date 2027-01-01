@@ -8,7 +8,7 @@
   <% if(user){ %><meta http-equiv="refresh" content="14400"><% } %>
   <link rel="stylesheet" href="/static/vendor/bootstrap.min.css">
   <link rel="stylesheet" href="/static/css/preview.css?v=20261230-2">
-  <link rel="stylesheet" href="/static/css/portal.css?v=20270101-1">
+  <link rel="stylesheet" href="/static/css/portal.css?v=20270101-2">
   <% if(typeof newsPage!=='undefined'&&newsPage){ %>
     <link rel="stylesheet" href="/static/css/news.css?v=20261231-1">
   <% } %>
@@ -64,43 +64,77 @@
     </div>
   </header>
 
-  <% if(user){ %>
-    <nav class="gs-nav-bar" aria-label="Portal navigation">
-      <div class="gs-container gs-nav-inner">
-        <div class="gs-nav-links">
-          <% if(user.facilitator_id){ %>
-            <a href="/my/">My profile / എന്റെ വിവരങ്ങൾ</a>
-            <a href="/my/news/">My news / എന്റെ വാർത്തകൾ</a>
-            <a href="/my/trainings/">My trainings / എന്റെ പരിശീലനങ്ങൾ</a>
-            <a href="/my/announcements/">Notices / അറിയിപ്പുകൾ</a>
-            <a href="/accounts/password/">Change password</a>
-          <% } else if(can('editor_jobs.view')&&!can('editor_jobs.manage')&&!can('applications.approve')){ %>
-            <a href="/editor-jobs/">My Job Cards / ജോബ് കാർഡുകൾ</a>
-            <a href="/editor-jobs/reports/">Reports / റിപ്പോർട്ടുകൾ</a>
-            <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
-            <a href="/accounts/password/">Change password</a>
-          <% } else { %>
-            <a href="/">Dashboard</a>
-            <a href="/locations/">Locations</a>
-            <a href="/applications/">Applications</a>
-            <a href="/facilitators/">Facilitators</a>
-            <a href="/reports/">Reports</a>
-            <a href="/trainings/">Trainings / പരിശീലനങ്ങൾ</a>
-            <% if(can('trainings.manage')||can('accounts.manage')){ %><a href="/announcements/">Notices</a><% } %>
-            <% if(can('editor_jobs.view')||can('editor_jobs.manage')){ %><a href="/editor-jobs/">Editor Jobs / ജോബ് കാർഡുകൾ</a><% } %>
-            <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
-            <a href="/accounts/password/">Change password</a>
-            <% if(can('accounts.manage')||can('organization.change')||can('system.change')||can('audit.view')){ %>
-              <a href="/administration/">Administration</a>
-            <% } %>
-          <% } %>
+  <% const isAdminSidebar = Boolean(user && !user.facilitator_id && can('accounts.manage')); %>
+  <% if(isAdminSidebar){ %>
+    <div class="gs-admin-shell">
+      <aside class="gs-sidebar" aria-label="Admin navigation">
+        <div class="gs-sidebar-user">
+          <span class="gs-sidebar-badge">ADMIN</span>
+          <strong class="gs-sidebar-name"><%= user.username %></strong>
         </div>
-        <form class="gs-nav-form" method="post" action="/accounts/logout/">
-          <input type="hidden" name="csrf" value="<%= csrf %>">
-          <button class="gs-nav-signout">Sign out</button>
-        </form>
-      </div>
-    </nav>
-  <% } %>
+        <nav class="gs-sidebar-nav gs-nav-links" aria-label="Portal navigation">
+          <span class="gs-sidebar-label">Overview</span>
+          <a href="/">Dashboard</a>
+          <a href="/reports/">Reports</a>
+          <a href="/locations/">Locations</a>
 
-  <main id="main-content" class="gs-main" tabindex="-1">
+          <span class="gs-sidebar-label">Management</span>
+          <a href="/applications/">Applications</a>
+          <a href="/facilitators/">Facilitators</a>
+          <a href="/trainings/">Trainings / പരിശീലനങ്ങൾ</a>
+          <a href="/announcements/">Notices</a>
+          <a href="/editor-jobs/">Editor Jobs / ജോബ് കാർഡുകൾ</a>
+          <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
+
+          <span class="gs-sidebar-label">System</span>
+          <a href="/administration/">Administration</a>
+          <a href="/accounts/password/">Change password</a>
+        </nav>
+        <form class="gs-sidebar-logout" method="post" action="/accounts/logout/">
+          <input type="hidden" name="csrf" value="<%= csrf %>">
+          <button class="gs-nav-signout w-100">Sign out</button>
+        </form>
+      </aside>
+      <main id="main-content" class="gs-main gs-main-with-sidebar" tabindex="-1">
+  <% } else { %>
+    <% if(user){ %>
+      <nav class="gs-nav-bar" aria-label="Portal navigation">
+        <div class="gs-container gs-nav-inner">
+          <div class="gs-nav-links">
+            <% if(user.facilitator_id){ %>
+              <a href="/my/">My profile / എന്റെ വിവരങ്ങൾ</a>
+              <a href="/my/news/">My news / എന്റെ വാർത്തകൾ</a>
+              <a href="/my/trainings/">My trainings / എന്റെ പരിശീലനങ്ങൾ</a>
+              <a href="/my/announcements/">Notices / അറിയിപ്പുകൾ</a>
+              <a href="/accounts/password/">Change password</a>
+            <% } else if(can('editor_jobs.view')&&!can('editor_jobs.manage')&&!can('applications.approve')){ %>
+              <a href="/editor-jobs/">My Job Cards / ജോബ് കാർഡുകൾ</a>
+              <a href="/editor-jobs/reports/">Reports / റിപ്പോർട്ടുകൾ</a>
+              <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
+              <a href="/accounts/password/">Change password</a>
+            <% } else { %>
+              <a href="/">Dashboard</a>
+              <a href="/locations/">Locations</a>
+              <a href="/applications/">Applications</a>
+              <a href="/facilitators/">Facilitators</a>
+              <a href="/reports/">Reports</a>
+              <a href="/trainings/">Trainings / പരിശീലനങ്ങൾ</a>
+              <% if(can('trainings.manage')||can('accounts.manage')){ %><a href="/announcements/">Notices</a><% } %>
+              <% if(can('editor_jobs.view')||can('editor_jobs.manage')){ %><a href="/editor-jobs/">Editor Jobs / ജോബ് കാർഡുകൾ</a><% } %>
+              <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
+              <a href="/accounts/password/">Change password</a>
+              <% if(can('accounts.manage')||can('organization.change')||can('system.change')||can('audit.view')){ %>
+                <a href="/administration/">Administration</a>
+              <% } %>
+            <% } %>
+          </div>
+          <form class="gs-nav-form" method="post" action="/accounts/logout/">
+            <input type="hidden" name="csrf" value="<%= csrf %>">
+            <button class="gs-nav-signout">Sign out</button>
+          </form>
+        </div>
+      </nav>
+    <% } %>
+
+    <main id="main-content" class="gs-main" tabindex="-1">
+  <% } %>
