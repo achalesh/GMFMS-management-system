@@ -41,12 +41,28 @@
     <% } %>
     <form method="post" action="/editor-jobs/">
       <input type="hidden" name="csrf" value="<%= csrf %>">
-      <div class="gs-fac-filters mb-3">
-        <div>
-          <label for="job-title">Video / Job title *</label>
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <label for="job-segment">Segment</label>
+          <select class="form-select" id="job-segment" name="segment_name">
+            <option value="">— Select segment —</option>
+            <% segments.forEach(seg => { %>
+              <option value="<%= seg.name %>"><%= seg.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label for="job-title">Title *</label>
           <input class="form-control" id="job-title" name="title" maxlength="200" required placeholder="e.g. Gramasabha Highlight — Idukki">
         </div>
-        <div>
+        <div class="col-md-3">
+          <label for="job-part">Part</label>
+          <input class="form-control" id="job-part" name="part_label" maxlength="80" placeholder="e.g. Part 1 / Ep 02">
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-5">
           <label for="job-editor">Assign to editor *</label>
           <select class="form-select" id="job-editor" name="assigned_to" required>
             <option value="">Select editor...</option>
@@ -55,11 +71,11 @@
             <% }) %>
           </select>
         </div>
-        <div>
+        <div class="col-md-4">
           <label for="job-due">Due date *</label>
           <input class="form-control" id="job-due" name="due_date" type="date" value="<%= todayStr %>" required>
         </div>
-        <div>
+        <div class="col-md-3">
           <label for="job-priority">Priority</label>
           <select class="form-select" id="job-priority" name="priority">
             <% Object.entries(jobPriorities).forEach(([k,v]) => { %>
@@ -92,12 +108,49 @@
 
       <button class="gs-btn gs-btn-lime">Assign job card</button>
     </form>
+
+    <details class="gs-review-card mt-4 mb-0"<%= !segments.length ? ' open' : '' %>>
+      <summary class="fw-bold">Record / manage segments (<%= segments.length %>)</summary>
+      <p class="gs-muted-note mt-2 mb-3">Add programme segments here so they appear in the Segment dropdown when assigning job cards.</p>
+      <form method="post" action="/editor-jobs/segments/" class="d-flex flex-wrap gap-2 align-items-end mb-3">
+        <input type="hidden" name="csrf" value="<%= csrf %>">
+        <div class="flex-grow-1">
+          <label for="new-segment-name">New segment name</label>
+          <input class="form-control" id="new-segment-name" name="name" maxlength="120" required placeholder="e.g. Gramasabha, Janakeeya Vikasanam, News Bulletin">
+        </div>
+        <button class="gs-btn gs-btn-navy">Add segment</button>
+      </form>
+      <% if (!segments.length) { %>
+        <p class="gs-muted-note mb-0">No segments recorded yet.</p>
+      <% } else { %>
+        <div class="d-flex flex-wrap gap-2">
+          <% segments.forEach(seg => { %>
+            <div class="d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill border bg-light-subtle">
+              <span class="fw-semibold small"><%= seg.name %></span>
+              <form method="post" action="/editor-jobs/segments/<%= seg.id %>/delete/" class="m-0">
+                <input type="hidden" name="csrf" value="<%= csrf %>">
+                <button class="gs-btn-xs gs-btn-xs-ghost" aria-label="Remove segment <%= seg.name %>">Remove</button>
+              </form>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    </details>
   </section>
 <% } %>
 
 <section class="gs-card mb-4">
-  <form method="get" action="/editor-jobs/" class="gs-fac-filters align-items-end">
-    <div>
+  <form method="get" action="/editor-jobs/" class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label for="filter-segment">Segment</label>
+      <select class="form-select" id="filter-segment" name="segment">
+        <option value="">All segments</option>
+        <% segments.forEach(seg => { %>
+          <option value="<%= seg.name %>" <%= filters.segment === seg.name ? 'selected' : '' %>><%= seg.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-2">
       <label for="filter-status">Status</label>
       <select class="form-select" id="filter-status" name="status">
         <option value="">All statuses</option>
@@ -107,7 +160,7 @@
       </select>
     </div>
     <% if (canManage) { %>
-      <div>
+      <div class="col-md-3">
         <label for="filter-editor">Editor</label>
         <select class="form-select" id="filter-editor" name="editor">
           <option value="">All editors</option>
@@ -117,14 +170,14 @@
         </select>
       </div>
     <% } %>
-    <div>
+    <div class="col-md-2">
       <label for="filter-due">Due schedule</label>
       <select class="form-select" id="filter-due" name="due">
         <option value="">All dates</option>
-        <option value="today" <%= filters.due === 'today' ? 'selected' : '' %>>Today only (<%= todayStr %>)</option>
+        <option value="today" <%= filters.due === 'today' ? 'selected' : '' %>>Today (<%= todayStr %>)</option>
       </select>
     </div>
-    <div class="d-flex gap-2">
+    <div class="col-md-2 d-flex gap-2">
       <button class="gs-btn gs-btn-navy">Filter</button>
       <a class="gs-btn gs-btn-ghost" href="/editor-jobs/">Reset</a>
     </div>
@@ -147,10 +200,13 @@
             <div>
               <span class="gs-status-pill <%= j.status === 'COMPLETED' ? 'is-approved' : (j.status === 'REVIEW' ? 'is-warn' : (j.status === 'IN_PROGRESS' ? 'is-submitted' : '')) %>"><%= jobStatuses[j.status] || j.status %></span>
               <span class="gs-badge <%= j.priority === 'URGENT' ? 'gs-badge-required' : (j.priority === 'HIGH' ? 'gs-badge-warn' : 'gs-badge-optional') %> ms-1"><%= jobPriorities[j.priority] || j.priority %></span>
+              <% if (j.segment_name) { %>
+                <span class="gs-badge gs-badge-optional ms-1"><%= j.segment_name %></span>
+              <% } %>
               <% if (j.due_date === todayStr && j.status !== 'COMPLETED') { %>
                 <span class="gs-status-pill is-warn ms-1">TODAY</span>
               <% } %>
-              <h3 class="h6 fw-bold mt-2 mb-1"><%= j.title %></h3>
+              <h3 class="h6 fw-bold mt-2 mb-1"><%= j.title %><% if (j.part_label) { %> <span class="gs-muted-note fw-normal">— <%= j.part_label %></span><% } %></h3>
               <p class="gs-muted-note mb-0">
                 Editor: <strong><%= j.editor_name || '—' %></strong>
                 · Due: <strong><%= j.due_date %></strong>

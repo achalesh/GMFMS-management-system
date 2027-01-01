@@ -20,7 +20,12 @@ export function editorJobRoutes(db){
   const todayStr=today();
   const statusFilter=Object.hasOwn(jobStatuses,req.query.status)?req.query.status:'';
   const editorFilter=typeof req.query.editor==='string'?req.query.editor.trim().slice(0,36):'';
+  const segmentFilter=typeof req.query.segment==='string'?req.query.segment.trim().slice(0,120):'';
   const dueFilter=req.query.due==='today'?'today':'';
+
+  const segments=await db.all(
+   'SELECT id,name FROM gmf_editor_segments WHERE active=1 ORDER BY name ASC'
+  );
 
   const allRows=await db.all(
    `SELECT j.*, u.username AS editor_name, a.username AS assigned_by_name, n.heading AS news_heading, n.number AS news_number
@@ -37,6 +42,7 @@ export function editorJobRoutes(db){
   const filtered=visible.filter(j=>
    (!statusFilter||j.status===statusFilter)&&
    (!editorFilter||j.assigned_to===editorFilter)&&
+   (!segmentFilter||(j.segment_name||'')===segmentFilter)&&
    (!dueFilter||j.due_date===todayStr)
   );
 
@@ -68,20 +74,51 @@ export function editorJobRoutes(db){
   res.render('editor-jobs',{
    rows:filtered,
    summary,
+   segments,
    editors,
    newsItems,
    canManage,
    todayStr,
    jobStatuses,
    jobPriorities,
-   filters:{status:statusFilter,editor:editorFilter,due:dueFilter},
+   filters:{status:statusFilter,editor:editorFilter,segment:segmentFilter,due:dueFilter},
    error:'',
   });
  });
 
+ r.post('/editor-jobs/segments/',async(req,res)=>{
+  if(!can(res.locals.user,'editor_jobs.manage'))throw new FormError('Only admins/managers can record segments.',403);
+  const name=typeof req.body.name==='string'?req.body.name.trim().replace(/\s+/g,' ').slice(0,120):'';
+  if(!name)throw new FormError('Enter a segment name.');
+  const existing=(await db.all('SELECT id,active FROM gmf_editor_segments WHERE name=?',[name]))[0];
+  if(existing){
+   if(!existing.active){
+    await db.run('UPDATE gmf_editor_segments SET active=1 WHERE id=?',[existing.id]);
+    await auditChange(db,req.session.userId,'editor_segment.restored',existing.id,name,{name});
+   }
+  }else{
+   const id=randomUUID();
+   await db.run(
+    'INSERT INTO gmf_editor_segments(id,name,active,created_by,created_at) VALUES (?,?,1,?,?)',
+    [id,name,req.session.userId,Date.now()]
+   );
+   await auditChange(db,req.session.userId,'editor_segment.added',id,name,{name});
+  }
+  res.redirect('/editor-jobs/');
+ });
+
+ r.post('/editor-jobs/segments/:id/delete/',async(req,res)=>{
+  if(!can(res.locals.user,'editor_jobs.manage'))throw new FormError('Access denied.',403);
+  await db.run('UPDATE gmf_editor_segments SET active=0 WHERE id=?',[req.params.id]);
+  await auditChange(db,req.session.userId,'editor_segment.deleted',req.params.id,'Segment removed.',{});
+  res.redirect('/editor-jobs/');
+ });
+
  r.post('/editor-jobs/',async(req,res)=>{
   if(!can(res.locals.user,'editor_jobs.manage'))throw new FormError('Only admins/managers can assign job cards.',403);
+  const segmentName=typeof req.body.segment_name==='string'?req.body.segment_name.trim().slice(0,120):'';
   const title=typeof req.body.title==='string'?req.body.title.trim().slice(0,200):'';
+  const partLabel=typeof req.body.part_label==='string'?req.body.part_label.trim().slice(0,80):'';
   const videoPath=typeof req.body.video_path==='string'?req.body.video_path.trim().slice(0,500):'';
   const newsId=typeof req.body.news_id==='string'&&req.body.news_id.trim()?req.body.news_id.trim().slice(0,36):null;
   const assignedTo=typeof req.body.assigned_to==='string'?req.body.assigned_to.trim().slice(0,36):'';
@@ -89,18 +126,18 @@ export function editorJobRoutes(db){
   const priority=Object.hasOwn(jobPriorities,req.body.priority)?req.body.priority:'NORMAL';
   const instructions=typeof req.body.instructions==='string'?req.body.instructions.trim().slice(0,2000):'';
 
-  if(!title)throw new FormError('Enter a video / job title.');
+  if(!title)throw new FormError('Enter a title.');
   if(!assignedTo)throw new FormError('Select an editor to assign this job card.');
   const target=(await db.all('SELECT id FROM gmf_users WHERE id=? AND active=1',[assignedTo]))[0];
   if(!target)throw new FormError('Selected editor account is unavailable.');
 
   const id=randomUUID(),now=Date.now();
   await db.run(
-   `INSERT INTO gmf_editor_jobs(id,title,video_path,news_id,assigned_to,assigned_by,due_date,priority,status,progress,instructions,editor_notes,created_at,updated_at)
-    VALUES (?,?,?,?,?,?,?,?, 'PENDING',0,?,'',?,?)`,
-   [id,title,videoPath,newsId,assignedTo,req.session.userId,dueDate,priority,instructions,now,now]
+   `INSERT INTO gmf_editor_jobs(id,segment_name,title,part_label,video_path,news_id,assigned_to,assigned_by,due_date,priority,status,progress,instructions,editor_notes,created_at,updated_at)
+    VALUES (?,?,?,?,?,?,?,?,?,?,'PENDING',0,?,'',?,?)`,
+   [id,segmentName,title,partLabel,videoPath,newsId,assignedTo,req.session.userId,dueDate,priority,instructions,now,now]
   );
-  await auditChange(db,req.session.userId,'editor_job.assigned',id,title,{assigned_to:assignedTo,due_date:dueDate,priority});
+  await auditChange(db,req.session.userId,'editor_job.assigned',id,title,{segment_name:segmentName,part_label:partLabel,assigned_to:assignedTo,due_date:dueDate,priority});
   res.redirect('/editor-jobs/');
  });
 
