@@ -134,6 +134,7 @@ export function editorJobRoutes(db){
   res.render('editor-jobs',{
    rows:filtered,
    summary,
+   showPunch:!canManage,
    myAttendance,
    staleJobs,
    attendanceLog,
@@ -153,7 +154,7 @@ export function editorJobRoutes(db){
 
  r.post('/editor-jobs/attendance/punch-in/',async(req,res)=>{
   const user=res.locals.user;
-  if(!can(user,'editor_jobs.view')&&!can(user,'editor_jobs.manage'))throw new FormError('Access denied.',403);
+  if(!can(user,'editor_jobs.view')||can(user,'editor_jobs.manage'))throw new FormError('Punch-in is only for editors.',403);
   const workDate=today();
   const existing=(await db.all('SELECT id FROM gmf_editor_attendance WHERE user_id=? AND work_date=? LIMIT 1',[user.id,workDate]))[0];
   if(!existing){
@@ -170,7 +171,7 @@ export function editorJobRoutes(db){
 
  r.post('/editor-jobs/attendance/punch-out/',async(req,res)=>{
   const user=res.locals.user;
-  if(!can(user,'editor_jobs.view')&&!can(user,'editor_jobs.manage'))throw new FormError('Access denied.',403);
+  if(!can(user,'editor_jobs.view')||can(user,'editor_jobs.manage'))throw new FormError('Punch-out is only for editors.',403);
   const workDate=today();
   const open=(await db.all('SELECT * FROM gmf_editor_attendance WHERE user_id=? AND work_date=? AND punch_out_at IS NULL ORDER BY punch_in_at DESC LIMIT 1',[user.id,workDate]))[0];
   if(open){
