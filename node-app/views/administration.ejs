@@ -27,4 +27,30 @@
     </section>
   <% }) %>
 </div>
+
+<% if (access.accounts) { %>
+  <section class="gs-card mt-4">
+    <h2 class="h5 fw-bold mb-2">Email / SMTP Diagnostics</h2>
+    <p class="gs-muted-note mt-0 mb-3">
+      Status:
+      <% if (typeof smtpConfigured !== 'undefined' && smtpConfigured) { %>
+        <span class="gs-status-pill is-approved">Configured</span>
+      <% } else { %>
+        <span class="gs-status-pill is-warn">Not Configured</span>
+      <% } %>
+      — Send a test email to verify Hostinger SMTP credentials (`SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`).
+    </p>
+    <% if (typeof mailResult !== 'undefined' && mailResult) { %>
+      <div class="gs-alert <%= mailResult.ok ? 'gs-alert-info' : 'gs-alert-error' %>" role="alert"><%= mailResult.message %></div>
+    <% } %>
+    <form method="post" action="/administration/test-email/" class="d-flex flex-wrap gap-2 align-items-end">
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <div class="flex-grow-1">
+        <label for="test-email-to">Recipient email</label>
+        <input class="form-control" id="test-email-to" name="to" type="email" required maxlength="254" value="<%= user.email || '' %>" placeholder="you@example.com">
+      </div>
+      <button class="gs-btn gs-btn-navy">Send test email</button>
+    </form>
+  </section>
+<% } %>
 <%- include('footer') %>

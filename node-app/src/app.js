@@ -58,7 +58,7 @@ export async function createApp(db,cfg){
  const ipOK=await budget(db,cfg.secret,'login-ip',req.ip,40);
  const nameOK=await budget(db,cfg.secret,'login-name',username.slice(0,150),10);
  if(!ipOK||!nameOK)return res.status(429).render('login',{error:'Too many attempts. Please try again in 15 minutes.'});
- const rows=username.length<=150?await db.all('SELECT * FROM gmf_users WHERE username=?',[username]):[];
+ const rows=username.length<=254?await db.all('SELECT * FROM gmf_users WHERE username=? OR email=?',[username,username]):[];
  const user=rows[0];const matches=await verifyPassword(req.body.password,user?.password_hash||dummy);
  if(!matches||!user?.active)return res.status(401).render('login',{error:'Invalid username or password.'});
  await new Promise((resolve,reject)=>req.session.regenerate(e=>e?reject(e):resolve()));
@@ -76,8 +76,8 @@ export async function createApp(db,cfg){
  app.use(facilitatorAccountRoutes(db,cfg));
  app.use(trainingRoutes(db,cfg));
  app.use(announcementRoutes(db));
- app.use(editorJobRoutes(db));
- app.use(shootRoutes(db));
+ app.use(editorJobRoutes(db,cfg));
+ app.use(shootRoutes(db,cfg));
  app.use(administrationRoutes(db,cfg));
  app.use(staffApplications(db,cfg));
  app.use(lifecycleStaff(db,cfg));

@@ -4,6 +4,19 @@ import {can} from './policies.js';
 import {FormError} from './registration-fields.js';
 import {today} from './registry.js';
 import {auditChange} from './administration.js';
+import {sendMail} from './mailer.js';
+
+function formatTimeIST(ms){
+ if(!ms)return '—';
+ return new Date(Number(ms)).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true});
+}
+
+function formatDuration(ms){
+ if(!ms||ms<=0)return '0m';
+ const mins=Math.floor(ms/60000);
+ const h=Math.floor(mins/60),m=mins%60;
+ return h>0?`${h}h ${m}m`:`${m}m`;
+}
 
 export const shootStatuses={
  SCHEDULED:'Scheduled',
@@ -18,7 +31,7 @@ export const shootPriorities={
  URGENT:'Urgent',
 };
 
-export function shootRoutes(db){
+export function shootRoutes(db,cfg){
  const r=express.Router();
 
  r.get('/shoots/',async(req,res)=>{
@@ -69,9 +82,29 @@ export function shootRoutes(db){
     ORDER BY u.username`
   ):[];
 
+  // Once-daily attendance for pure cameramen
+  const showPunch=canLog&&!canManage;
+  let myAttendance={isPunchedIn:false,dayCompleted:false,openPunchTime:'',inTime:'',outTime:'',totalDuration:'0m'};
+  if(showPunch){
+   const myTodayRaw=await db.all('SELECT * FROM gmf_editor_attendance WHERE user_id=? AND work_date=? ORDER BY punch_in_at DESC',[user.id,todayStr]);
+   const now=Date.now(),rec=myTodayRaw[0]||null;
+   const openPunch=rec&&!rec.punch_out_at?rec:null;
+   myAttendance={
+    isPunchedIn:Boolean(openPunch),
+    dayCompleted:Boolean(rec&&rec.punch_out_at),
+    openPunchTime:openPunch?formatTimeIST(openPunch.punch_in_at):'',
+    inTime:rec?formatTimeIST(rec.punch_in_at):'',
+    outTime:rec&&rec.punch_out_at?formatTimeIST(rec.punch_out_at):'',
+    totalDuration:formatDuration(rec?Math.max(0,(rec.punch_out_at?Number(rec.punch_out_at):now)-Number(rec.punch_in_at)):0),
+   };
+  }
+
   res.render('shoots',{
+   autoRefresh:true,
    rows:filtered,
    summary,
+   showPunch,
+   myAttendance,
    segments,
    cameramen,
    canManage,
@@ -110,6 +143,48 @@ export function shootRoutes(db){
    [id,segmentName,title,shootDate,location,cameraGear,footagePath,clipsInfo,priority,status,notes,cameramanId,user.id,now,now]
   );
   await auditChange(db,user.id,'shoot.logged',id,title,{segment_name:segmentName,shoot_date:shootDate,priority,status});
+
+  // Non-blocking email alert when admin assigns a shoot to a cameraman
+  if(cfg?.smtp&&cameramanId!==user.id){
+   const cam=(await db.all('SELECT username,email FROM gmf_users WHERE id=? AND active=1',[cameramanId]))[0];
+   if(cam?.email){
+    sendMail(cfg.smtp,{
+     to:cam.email,
+     subject:`[${priority}] New Shoot Assigned: ${title}`,
+     text:`Hello ${cam.username},\n\nA new shoot has been assigned to you.\n\nSegment: ${segmentName||'—'}\nTitle: ${title}\nDate: ${shootDate}\nLocation: ${location||'—'}\nGear: ${cameraGear||'—'}\nPriority: ${priority}\nNotes: ${notes||'—'}\n\nOpen Shoot Log: ${cfg.origin}/shoots/`,
+    }).catch(()=>{});
+   }
+  }
+
+  res.redirect('/shoots/');
+ });
+
+ r.post('/shoots/attendance/punch-in/',async(req,res)=>{
+  const user=res.locals.user;
+  if(!can(user,'shoots.log')||can(user,'shoots.manage'))throw new FormError('Punch-in is only for cameramen.',403);
+  const workDate=today();
+  const existing=(await db.all('SELECT id FROM gmf_editor_attendance WHERE user_id=? AND work_date=? LIMIT 1',[user.id,workDate]))[0];
+  if(!existing){
+   const id=randomUUID(),now=Date.now();
+   const note=typeof req.body.note==='string'?req.body.note.trim().slice(0,500):'';
+   await db.run('INSERT INTO gmf_editor_attendance(id,user_id,work_date,punch_in_at,punch_out_at,note,created_at) VALUES (?,?,?,?,NULL,?,?)',[id,user.id,workDate,now,note,now]);
+   await auditChange(db,user.id,'cameraman_attendance.punch_in',id,`Punched in at ${formatTimeIST(now)}`,{work_date:workDate});
+  }
+  res.redirect('/shoots/');
+ });
+
+ r.post('/shoots/attendance/punch-out/',async(req,res)=>{
+  const user=res.locals.user;
+  if(!can(user,'shoots.log')||can(user,'shoots.manage'))throw new FormError('Punch-out is only for cameramen.',403);
+  const workDate=today();
+  const open=(await db.all('SELECT * FROM gmf_editor_attendance WHERE user_id=? AND work_date=? AND punch_out_at IS NULL ORDER BY punch_in_at DESC LIMIT 1',[user.id,workDate]))[0];
+  if(open){
+   const now=Date.now();
+   const extraNote=typeof req.body.note==='string'?req.body.note.trim().slice(0,500):'';
+   const note=extraNote?(open.note?`${open.note} | ${extraNote}`:extraNote):open.note;
+   await db.run('UPDATE gmf_editor_attendance SET punch_out_at=?,note=? WHERE id=?',[now,note,open.id]);
+   await auditChange(db,user.id,'cameraman_attendance.punch_out',open.id,`Punched out at ${formatTimeIST(now)}`,{duration:formatDuration(now-Number(open.punch_in_at))});
+  }
   res.redirect('/shoots/');
  });
 

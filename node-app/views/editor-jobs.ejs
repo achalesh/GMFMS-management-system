@@ -92,6 +92,12 @@
     <% } %>
     <form method="post" action="/editor-jobs/">
       <input type="hidden" name="csrf" value="<%= csrf %>">
+      <% if (prefill && prefill.shoot_id) { %>
+        <input type="hidden" name="from_shoot" value="<%= prefill.shoot_id %>">
+        <div class="gs-alert gs-alert-info mb-3" role="status">
+          Creating job card from Shoot Log: <strong><%= prefill.title %></strong> — assigning this card will automatically mark the shoot as <strong>Sent to Edit</strong>.
+        </div>
+      <% } %>
       <div class="row g-3 mb-3">
         <div class="col-md-4">
           <label for="job-segment">Segment</label>
@@ -337,6 +343,36 @@
     </div>
   <% } %>
 </section>
+
+<% if (typeof weeklySchedule !== 'undefined' && weeklySchedule && weeklySchedule.length) { %>
+  <details class="gs-table-card mt-4">
+    <summary class="gs-table-head mb-0">
+      <h2 class="mb-0">Next 7 days schedule / പ്രതിവാര ഷെഡ്യൂൾ</h2>
+      <span class="gs-badge gs-badge-optional"><%= weeklySchedule.reduce((n,d)=>n+d.items.length,0) %> due</span>
+    </summary>
+    <div class="row g-2 mt-3">
+      <% weeklySchedule.forEach(d => { %>
+        <div class="col-md-3 col-sm-6">
+          <div class="p-2 rounded border h-100">
+            <p class="small fw-bold mb-2"><%= d.label %></p>
+            <% if (!d.items.length) { %>
+              <p class="gs-muted-note small mb-0">No jobs due</p>
+            <% } else { %>
+              <div class="d-grid gap-1">
+                <% d.items.forEach(it => { %>
+                  <div class="small p-1 rounded border">
+                    <span class="fw-semibold"><%= it.title %></span>
+                    <div class="gs-muted-note"><%= it.editor_name || '—' %> · <%= it.priority %></div>
+                  </div>
+                <% }) %>
+              </div>
+            <% } %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </details>
+<% } %>
 
 <% if (canManage) { %>
   <section class="gs-table-card mt-4">

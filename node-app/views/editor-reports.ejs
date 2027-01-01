@@ -63,7 +63,10 @@
 <section class="gs-table-card mb-4">
   <div class="gs-table-head">
     <h2>Work report / ചെയ്ത വർക്കുകളുടെ റിപ്പോർട്ട്</h2>
-    <span class="gs-badge gs-badge-optional"><%= workRows.length %></span>
+    <div class="d-flex align-items-center gap-2">
+      <span class="gs-badge gs-badge-optional"><%= workRows.length %></span>
+      <a class="gs-btn-xs gs-btn-xs-navy" href="/editor-jobs/reports/export/?type=work&amp;from=<%= filters.from %>&amp;to=<%= filters.to %>&amp;editor=<%= filters.editor %>">Download CSV</a>
+    </div>
   </div>
   <% if (!workRows.length) { %>
     <div class="gs-empty-state">No editing jobs found in this date range.</div>
@@ -102,7 +105,10 @@
 <section class="gs-table-card">
   <div class="gs-table-head">
     <h2>Attendance report / അറ്റൻഡൻസ് റിപ്പോർട്ട്</h2>
-    <span class="gs-badge gs-badge-optional"><%= attendanceRows.length %> sessions</span>
+    <div class="d-flex align-items-center gap-2">
+      <span class="gs-badge gs-badge-optional"><%= attendanceRows.length %> sessions</span>
+      <a class="gs-btn-xs gs-btn-xs-navy" href="/editor-jobs/reports/export/?type=attendance&amp;from=<%= filters.from %>&amp;to=<%= filters.to %>&amp;editor=<%= filters.editor %>">Download CSV</a>
+    </div>
   </div>
   <% if (!attendanceRows.length) { %>
     <div class="gs-empty-state">No attendance records found in this date range.</div>
@@ -129,7 +135,18 @@
               <td><%= a.outTime || '—' %></td>
               <td><%= a.duration %></td>
               <td><span class="gs-status-pill <%= a.active ? 'is-approved' : 'is-submitted' %>"><%= a.active ? 'Punched In' : 'Completed' %></span></td>
-              <td><%= a.note || '—' %></td>
+              <td>
+                <% if (a.active && canManage && a.id) { %>
+                  <form method="post" action="/editor-jobs/attendance/<%= a.id %>/override/" class="d-flex flex-wrap gap-1 align-items-center">
+                    <input type="hidden" name="csrf" value="<%= csrf %>">
+                    <input class="form-control form-control-sm" type="time" name="punch_out_time" required aria-label="Set punch out time (IST)">
+                    <input class="form-control form-control-sm" type="text" name="note" maxlength="100" placeholder="Reason">
+                    <button class="gs-btn-xs gs-btn-xs-navy">Set out</button>
+                  </form>
+                <% } else { %>
+                  <%= a.note || '—' %>
+                <% } %>
+              </td>
             </tr>
           <% }) %>
         </tbody>

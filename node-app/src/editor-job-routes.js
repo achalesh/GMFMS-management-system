@@ -4,6 +4,24 @@ import {can} from './policies.js';
 import {FormError} from './registration-fields.js';
 import {today} from './registry.js';
 import {auditChange} from './administration.js';
+import {sendMail} from './mailer.js';
+
+function csvCell(v){
+ const s=String(v??'');
+ return /[",\n\r]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;
+}
+
+function buildWeeklySchedule(rows,startDateStr){
+ const days=[];
+ const base=new Date(`${startDateStr}T00:00:00+05:30`);
+ for(let i=0;i<7;i++){
+  const d=new Date(base.getTime()+i*86400000);
+  const date=d.toLocaleDateString('en-CA',{timeZone:'Asia/Kolkata'});
+  const label=d.toLocaleDateString('en-IN',{timeZone:'Asia/Kolkata',weekday:'short',day:'numeric',month:'short'});
+  days.push({date,label,items:rows.filter(r=>r.due_date===date)});
+ }
+ return days;
+}
 
 export const jobStatuses={PENDING:'Pending',IN_PROGRESS:'In Progress',REVIEW:'Ready for Review',COMPLETED:'Completed'};
 export const jobPriorities={NORMAL:'Normal',HIGH:'High',URGENT:'Urgent'};
@@ -20,7 +38,7 @@ function formatDuration(ms){
  return h>0?`${h}h ${m}m`:`${m}m`;
 }
 
-export function editorJobRoutes(db){
+export function editorJobRoutes(db,cfg){
  const r=express.Router();
 
  r.get('/editor-jobs/',async(req,res)=>{
@@ -147,8 +165,10 @@ export function editorJobRoutes(db){
   }
 
   res.render('editor-jobs',{
+   autoRefresh:true,
    rows:filtered,
    summary,
+   weeklySchedule:buildWeeklySchedule(visible,todayStr),
    showPunch:!canManage,
    myAttendance,
    staleJobs,
@@ -242,7 +262,7 @@ export function editorJobRoutes(db){
 
   if(!title)throw new FormError('Enter a title.');
   if(!assignedTo)throw new FormError('Select an editor to assign this job card.');
-  const target=(await db.all('SELECT id FROM gmf_users WHERE id=? AND active=1',[assignedTo]))[0];
+  const target=(await db.all('SELECT id,username,email FROM gmf_users WHERE id=? AND active=1',[assignedTo]))[0];
   if(!target)throw new FormError('Selected editor account is unavailable.');
 
   const id=randomUUID(),now=Date.now();
@@ -251,7 +271,25 @@ export function editorJobRoutes(db){
     VALUES (?,?,?,?,?,?,?,?,?,?,'PENDING',0,?,'',?,?)`,
    [id,segmentName,title,partLabel,videoPath,newsId,assignedTo,req.session.userId,dueDate,priority,instructions,now,now]
   );
-  await auditChange(db,req.session.userId,'editor_job.assigned',id,title,{segment_name:segmentName,part_label:partLabel,assigned_to:assignedTo,due_date:dueDate,priority});
+
+  // Auto-mark originating shoot as Sent to Edit when assigned from /shoots/
+  const fromShootId=typeof req.body.from_shoot==='string'?req.body.from_shoot.trim().slice(0,36):'';
+  if(fromShootId){
+   await db.run("UPDATE gmf_shoots SET status='IN_EDIT',updated_at=? WHERE id=?",[now,fromShootId]);
+   await auditChange(db,req.session.userId,'shoot.sent_to_edit',fromShootId,`Job card created: ${title}`,{job_id:id});
+  }
+
+  await auditChange(db,req.session.userId,'editor_job.assigned',id,title,{segment_name:segmentName,part_label:partLabel,assigned_to:assignedTo,due_date:dueDate,priority,from_shoot:fromShootId||null});
+
+  // Non-blocking email notification if SMTP is configured
+  if(cfg?.smtp&&target.email){
+   sendMail(cfg.smtp,{
+    to:target.email,
+    subject:`[${priority}] New Editing Job Assigned: ${title}`,
+    text:`Hello ${target.username},\n\nA new editing job card has been assigned to you.\n\nSegment: ${segmentName||'—'}\nTitle: ${title}${partLabel?' ('+partLabel+')':''}\nDue Date: ${dueDate}\nPriority: ${priority}\nPath: ${videoPath||'—'}\nInstructions: ${instructions||'—'}\n\nOpen dashboard: ${cfg.origin}/editor-jobs/`,
+   }).catch(()=>{});
+  }
+
   res.redirect('/editor-jobs/');
  });
 
@@ -341,6 +379,7 @@ export function editorJobRoutes(db){
   };
 
   const attendanceRows=rawAttendance.map(p=>({
+   id:p.id,
    editorName:p.editor_name||'—',
    workDate:p.work_date,
    inTime:formatTimeIST(p.punch_in_at),
@@ -360,6 +399,67 @@ export function editorJobRoutes(db){
    attendanceSummary,
    attendanceRows,
   });
+ });
+
+ r.get('/editor-jobs/reports/export/',async(req,res)=>{
+  const user=res.locals.user;
+  const canManage=can(user,'editor_jobs.manage');
+  const canView=can(user,'editor_jobs.view');
+  if(!canManage&&!canView)throw new FormError('Export access denied.',403);
+
+  const todayStr=today();
+  const monthStart=todayStr.slice(0,8)+'01';
+  const from=typeof req.query.from==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(req.query.from)?req.query.from:monthStart;
+  const to=typeof req.query.to==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(req.query.to)?req.query.to:todayStr;
+  const editorFilter=canManage&&typeof req.query.editor==='string'?req.query.editor.trim().slice(0,36):'';
+  const targetUserId=canManage?editorFilter:user.id;
+  const type=req.query.type==='attendance'?'attendance':'work';
+
+  if(type==='attendance'){
+   const rows=await db.all(
+    `SELECT a.*, u.username AS editor_name FROM gmf_editor_attendance a
+     LEFT JOIN gmf_users u ON u.id=a.user_id
+     WHERE a.work_date>=? AND a.work_date<=? ${targetUserId?'AND a.user_id=?':''}
+     ORDER BY a.work_date DESC, a.punch_in_at DESC`,
+    targetUserId?[from,to,targetUserId]:[from,to]
+   );
+   const now=Date.now();
+   const lines=[['Date','Editor','Punch In (IST)','Punch Out (IST)','Duration','Status','Note'].map(csvCell).join(',')];
+   for(const p of rows){
+    lines.push([p.work_date,p.editor_name||'',formatTimeIST(p.punch_in_at),p.punch_out_at?formatTimeIST(p.punch_out_at):'',formatDuration((p.punch_out_at?Number(p.punch_out_at):now)-Number(p.punch_in_at)),p.punch_out_at?'Completed':'Punched In',p.note||''].map(csvCell).join(','));
+   }
+   res.set('Content-Disposition',`attachment; filename="attendance-report-${from}-to-${to}.csv"`);
+   return res.type('text/csv').send(lines.join('\r\n'));
+  }
+
+  const rows=await db.all(
+   `SELECT j.*, u.username AS editor_name FROM gmf_editor_jobs j
+    LEFT JOIN gmf_users u ON u.id=j.assigned_to
+    WHERE j.due_date>=? AND j.due_date<=? ${targetUserId?'AND j.assigned_to=?':''}
+    ORDER BY j.due_date DESC, j.updated_at DESC`,
+   targetUserId?[from,to,targetUserId]:[from,to]
+  );
+  const lines=[['Due Date','Editor','Segment','Title','Part','Priority','Status','Progress (%)','Path','Editor Notes'].map(csvCell).join(',')];
+  for(const j of rows){
+   lines.push([j.due_date,j.editor_name||'',j.segment_name||'',j.title||'',j.part_label||'',j.priority||'NORMAL',jobStatuses[j.status]||j.status,j.progress||0,j.video_path||'',j.editor_notes||''].map(csvCell).join(','));
+  }
+  res.set('Content-Disposition',`attachment; filename="editor-work-report-${from}-to-${to}.csv"`);
+  return res.type('text/csv').send(lines.join('\r\n'));
+ });
+
+ r.post('/editor-jobs/attendance/:id/override/',async(req,res)=>{
+  if(!can(res.locals.user,'editor_jobs.manage'))throw new FormError('Only admins/managers can override attendance.',403);
+  const rec=(await db.all('SELECT * FROM gmf_editor_attendance WHERE id=?',[req.params.id]))[0];
+  if(!rec)throw new FormError('Attendance record not found.',404);
+  const outHHMM=typeof req.body.punch_out_time==='string'?req.body.punch_out_time.trim():'';
+  if(!/^\d{2}:\d{2}$/.test(outHHMM))throw new FormError('Enter a valid punch-out time (HH:MM).');
+  const outMs=new Date(`${rec.work_date}T${outHHMM}:00+05:30`).getTime();
+  if(!Number.isFinite(outMs)||outMs<Number(rec.punch_in_at))throw new FormError('Punch-out time must be after punch-in time.');
+  const note=typeof req.body.note==='string'?req.body.note.trim().slice(0,250):'';
+  const mergedNote=note?(rec.note?`${rec.note} | Admin override: ${note}`:`Admin override: ${note}`):rec.note;
+  await db.run('UPDATE gmf_editor_attendance SET punch_out_at=?,note=? WHERE id=?',[outMs,mergedNote,rec.id]);
+  await auditChange(db,req.session.userId,'editor_attendance.override',rec.id,`Set punch-out to ${outHHMM} IST`,{punch_out_time:outHHMM,note});
+  res.redirect('/editor-jobs/reports/');
  });
 
  return r;

@@ -7,6 +7,45 @@
   </div>
 </section>
 
+<% if (typeof showPunch !== 'undefined' && showPunch) { %>
+  <section class="gs-card mb-4" aria-label="Daily attendance">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <h2 class="h6 fw-bold mb-0">Attendance / അറ്റൻഡൻസ് (<%= todayStr %>)</h2>
+          <% if (myAttendance.isPunchedIn) { %>
+            <span class="gs-status-pill is-approved">Punched In · <%= myAttendance.openPunchTime %></span>
+          <% } else if (myAttendance.dayCompleted) { %>
+            <span class="gs-status-pill is-submitted">Attendance Completed · <%= myAttendance.totalDuration %></span>
+          <% } else { %>
+            <span class="gs-status-pill is-warn">Not Punched In</span>
+          <% } %>
+        </div>
+        <p class="gs-muted-note mb-0">
+          <% if (myAttendance.isPunchedIn) { %>
+            On duty since <strong><%= myAttendance.openPunchTime %></strong> IST · Total: <strong><%= myAttendance.totalDuration %></strong> (1 Punch-In &amp; 1 Punch-Out per day).
+          <% } else if (myAttendance.dayCompleted) { %>
+            Punched in <strong><%= myAttendance.inTime %></strong> → out <strong><%= myAttendance.outTime %></strong> IST (<strong><%= myAttendance.totalDuration %></strong>).
+          <% } else { %>
+            Mark your attendance when starting shoot duty (1 Punch-In &amp; 1 Punch-Out per day).
+          <% } %>
+        </p>
+      </div>
+      <% if (!myAttendance.dayCompleted) { %>
+        <form method="post" action="/shoots/attendance/<%= myAttendance.isPunchedIn ? 'punch-out' : 'punch-in' %>/" class="d-flex flex-wrap align-items-center gap-2">
+          <input type="hidden" name="csrf" value="<%= csrf %>">
+          <input class="form-control" name="note" maxlength="200" placeholder="<%= myAttendance.isPunchedIn ? 'Exit remark (optional)' : 'Duty location / note' %>">
+          <% if (myAttendance.isPunchedIn) { %>
+            <button class="gs-btn gs-btn-danger">Punch Out / പഞ്ച്-ഔട്ട്</button>
+          <% } else { %>
+            <button class="gs-btn gs-btn-lime">Punch In / പഞ്ച്-ഇൻ</button>
+          <% } %>
+        </form>
+      <% } %>
+    </div>
+  </section>
+<% } %>
+
 <section class="gs-kpi-grid mb-4" aria-label="Shoot summary">
   <div class="gs-kpi-card">
     <p class="gs-kpi-label">Today's Shoots</p>

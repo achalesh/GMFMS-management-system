@@ -36,6 +36,30 @@
 
 <p class="gs-muted-note">Coverage requires an active primary facilitator. Application counts include only records you may review.</p>
 
+<% if (typeof systemHealth !== 'undefined' && systemHealth) { %>
+  <section class="gs-card mb-4" aria-label="System health and backup reminder">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+          <h2 class="h6 fw-bold mb-0">System Health &amp; Backup Reminder</h2>
+          <span class="gs-status-pill is-approved">Database Ready</span>
+        </div>
+        <p class="gs-muted-note mb-0">
+          Active accounts: <strong><%= systemHealth.activeUsers %></strong>
+          · Open editor jobs: <strong><%= systemHealth.openJobs %></strong>
+          · Active shoots: <strong><%= systemHealth.activeShoots %></strong>
+          · Audit logs: <strong><%= systemHealth.auditEvents %></strong>.
+          Remember to download a weekly MySQL backup from Hostinger hPanel.
+        </p>
+      </div>
+      <div class="d-flex gap-2">
+        <a class="gs-btn-xs gs-btn-xs-navy" href="/administration/">Administration →</a>
+        <a class="gs-btn-xs gs-btn-xs-ghost" href="/health/ready/">Health JSON</a>
+      </div>
+    </div>
+  </section>
+<% } %>
+
 <section class="gs-table-card">
   <div class="gs-table-head">
     <h2>Coverage by district</h2>
