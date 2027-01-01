@@ -1,0 +1,140 @@
+<%- include('header') %>
+<a class="gs-btn gs-btn-ghost mb-3" href="/editor-jobs/">← Back to Job Cards</a>
+
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>EDITING &amp; ATTENDANCE REPORTS</p>
+    <h1><%= canManage ? 'Editor Work & Attendance Reports' : 'My Work & Attendance Report / എന്റെ റിപ്പോർട്ട്' %></h1>
+    <p class="gs-page-sub">Review completed editing jobs, progress status, punch-in/punch-out times, and total worked hours.</p>
+  </div>
+</section>
+
+<section class="gs-card mb-4">
+  <form method="get" action="/editor-jobs/reports/" class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label for="rep-from">From date</label>
+      <input class="form-control" id="rep-from" name="from" type="date" value="<%= filters.from %>">
+    </div>
+    <div class="col-md-3">
+      <label for="rep-to">To date</label>
+      <input class="form-control" id="rep-to" name="to" type="date" value="<%= filters.to %>">
+    </div>
+    <% if (canManage) { %>
+      <div class="col-md-3">
+        <label for="rep-editor">Editor</label>
+        <select class="form-select" id="rep-editor" name="editor">
+          <option value="">All editors</option>
+          <% editors.forEach(ed => { %>
+            <option value="<%= ed.id %>" <%= filters.editor === ed.id ? 'selected' : '' %>><%= ed.username %></option>
+          <% }) %>
+        </select>
+      </div>
+    <% } %>
+    <div class="col-md-3 d-flex gap-2">
+      <button class="gs-btn gs-btn-navy">Show report</button>
+      <a class="gs-btn gs-btn-ghost" href="/editor-jobs/reports/">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="gs-kpi-grid mb-4" aria-label="Report summary">
+  <div class="gs-kpi-card">
+    <p class="gs-kpi-label">Total Jobs</p>
+    <p class="gs-kpi-value"><%= workSummary.total %></p>
+  </div>
+  <div class="gs-kpi-card">
+    <p class="gs-kpi-label">Completed</p>
+    <p class="gs-kpi-value"><%= workSummary.completed %></p>
+  </div>
+  <div class="gs-kpi-card">
+    <p class="gs-kpi-label">Completion Rate</p>
+    <p class="gs-kpi-value"><%= workSummary.completionRate %>%</p>
+  </div>
+  <div class="gs-kpi-card">
+    <p class="gs-kpi-label">Days Present</p>
+    <p class="gs-kpi-value"><%= attendanceSummary.daysPresent %></p>
+  </div>
+  <div class="gs-kpi-card">
+    <p class="gs-kpi-label">Total Worked Hours</p>
+    <p class="gs-kpi-value"><%= attendanceSummary.totalDuration %></p>
+  </div>
+</section>
+
+<section class="gs-table-card mb-4">
+  <div class="gs-table-head">
+    <h2>Work report / ചെയ്ത വർക്കുകളുടെ റിപ്പോർട്ട്</h2>
+    <span class="gs-badge gs-badge-optional"><%= workRows.length %></span>
+  </div>
+  <% if (!workRows.length) { %>
+    <div class="gs-empty-state">No editing jobs found in this date range.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table gs-table">
+        <thead>
+          <tr>
+            <th>Due Date</th>
+            <% if (canManage) { %><th>Editor</th><% } %>
+            <th>Segment</th>
+            <th>Title / Part</th>
+            <th>Status</th>
+            <th>Progress</th>
+            <th>Editor Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% workRows.forEach(j => { %>
+            <tr>
+              <td><%= j.due_date %></td>
+              <% if (canManage) { %><td><strong><%= j.editor_name || '—' %></strong></td><% } %>
+              <td><%= j.segment_name || '—' %></td>
+              <td><strong><%= j.title %></strong><% if (j.part_label) { %> <span class="gs-muted-note">(<%= j.part_label %>)</span><% } %></td>
+              <td><span class="gs-status-pill <%= j.status === 'COMPLETED' ? 'is-approved' : (j.status === 'REVIEW' ? 'is-warn' : (j.status === 'IN_PROGRESS' ? 'is-submitted' : '')) %>"><%= jobStatuses[j.status] || j.status %></span></td>
+              <td><%= Number(j.progress) || 0 %>%</td>
+              <td><%= j.editor_notes || '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<section class="gs-table-card">
+  <div class="gs-table-head">
+    <h2>Attendance report / അറ്റൻഡൻസ് റിപ്പോർട്ട്</h2>
+    <span class="gs-badge gs-badge-optional"><%= attendanceRows.length %> sessions</span>
+  </div>
+  <% if (!attendanceRows.length) { %>
+    <div class="gs-empty-state">No attendance records found in this date range.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table gs-table">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <% if (canManage) { %><th>Editor</th><% } %>
+            <th>Punch In (IST)</th>
+            <th>Punch Out (IST)</th>
+            <th>Duration</th>
+            <th>Status</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% attendanceRows.forEach(a => { %>
+            <tr>
+              <td><%= a.workDate %></td>
+              <% if (canManage) { %><td><strong><%= a.editorName %></strong></td><% } %>
+              <td><%= a.inTime %></td>
+              <td><%= a.outTime || '—' %></td>
+              <td><%= a.duration %></td>
+              <td><span class="gs-status-pill <%= a.active ? 'is-approved' : 'is-submitted' %>"><%= a.active ? 'Punched In' : 'Completed' %></span></td>
+              <td><%= a.note || '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+<%- include('footer') %>

@@ -251,5 +251,86 @@ export function editorJobRoutes(db){
   res.redirect('/editor-jobs/');
  });
 
+ r.get('/editor-jobs/reports/',async(req,res)=>{
+  const user=res.locals.user;
+  const canManage=can(user,'editor_jobs.manage');
+  const canView=can(user,'editor_jobs.view');
+  if(!canManage&&!canView)throw new FormError('Report access denied.',403);
+
+  const todayStr=today();
+  const monthStart=todayStr.slice(0,8)+'01';
+  const from=typeof req.query.from==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(req.query.from)?req.query.from:monthStart;
+  const to=typeof req.query.to==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(req.query.to)?req.query.to:todayStr;
+  const editorFilter=canManage&&typeof req.query.editor==='string'?req.query.editor.trim().slice(0,36):'';
+  const targetUserId=canManage?editorFilter:user.id;
+
+  const editors=canManage?await db.all(
+   `SELECT DISTINCT u.id,u.username,u.email FROM gmf_users u
+    JOIN gmf_scopes s ON s.user_id=u.id
+    WHERE u.active=1 AND s.active=1 AND s.role IN ('INHOUSE_EDITOR','EDITOR')
+    ORDER BY u.username`
+  ):[];
+
+  const allJobs=await db.all(
+   `SELECT j.*, u.username AS editor_name
+    FROM gmf_editor_jobs j
+    LEFT JOIN gmf_users u ON u.id=j.assigned_to
+    WHERE j.due_date>=? AND j.due_date<=?
+    ${targetUserId?'AND j.assigned_to=?':''}
+    ORDER BY j.due_date DESC, j.updated_at DESC`,
+   targetUserId?[from,to,targetUserId]:[from,to]
+  );
+
+  const completedCount=allJobs.filter(j=>j.status==='COMPLETED').length;
+  const workSummary={
+   total:allJobs.length,
+   completed:completedCount,
+   review:allJobs.filter(j=>j.status==='REVIEW').length,
+   inProgress:allJobs.filter(j=>j.status==='IN_PROGRESS').length,
+   pending:allJobs.filter(j=>j.status==='PENDING').length,
+   completionRate:allJobs.length?Math.round((completedCount/allJobs.length)*100):0,
+  };
+
+  const now=Date.now();
+  const rawAttendance=await db.all(
+   `SELECT a.*, u.username AS editor_name
+    FROM gmf_editor_attendance a
+    LEFT JOIN gmf_users u ON u.id=a.user_id
+    WHERE a.work_date>=? AND a.work_date<=?
+    ${targetUserId?'AND a.user_id=?':''}
+    ORDER BY a.work_date DESC, a.punch_in_at DESC`,
+   targetUserId?[from,to,targetUserId]:[from,to]
+  );
+
+  const totalWorkedMs=rawAttendance.reduce((sum,p)=>sum+Math.max(0,(p.punch_out_at?Number(p.punch_out_at):now)-Number(p.punch_in_at)),0);
+  const daysPresent=new Set(rawAttendance.map(p=>p.work_date+(targetUserId?'':':'+p.user_id))).size;
+  const attendanceSummary={
+   daysPresent,
+   sessions:rawAttendance.length,
+   totalDuration:formatDuration(totalWorkedMs),
+  };
+
+  const attendanceRows=rawAttendance.map(p=>({
+   editorName:p.editor_name||'—',
+   workDate:p.work_date,
+   inTime:formatTimeIST(p.punch_in_at),
+   outTime:p.punch_out_at?formatTimeIST(p.punch_out_at):'',
+   duration:formatDuration((p.punch_out_at?Number(p.punch_out_at):now)-Number(p.punch_in_at)),
+   active:!p.punch_out_at,
+   note:p.note||'',
+  }));
+
+  res.render('editor-reports',{
+   canManage,
+   editors,
+   filters:{from,to,editor:editorFilter},
+   workSummary,
+   workRows:allJobs,
+   jobStatuses,
+   attendanceSummary,
+   attendanceRows,
+  });
+ });
+
  return r;
 }

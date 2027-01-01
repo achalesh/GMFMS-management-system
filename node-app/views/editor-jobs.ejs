@@ -5,9 +5,12 @@
     <h1><%= canManage ? 'Editor Job Cards / ജോബ് കാർഡുകൾ' : 'Welcome, ' + user.username %></h1>
     <p class="gs-page-sub"><%= canManage ? 'Assign daily editing job cards to in-house editors and track video progress & attendance.' : 'Your assigned editing job cards, daily attendance, file paths, and progress.' %></p>
   </div>
-  <% if (canNews) { %>
-    <a class="gs-btn gs-btn-navy" href="/news/">Open News desk &amp; downloads</a>
-  <% } %>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="gs-btn gs-btn-ghost" href="/editor-jobs/reports/">Reports / റിപ്പോർട്ടുകൾ</a>
+    <% if (canNews) { %>
+      <a class="gs-btn gs-btn-navy" href="/news/">Open News desk &amp; downloads</a>
+    <% } %>
+  </div>
 </section>
 
 <section class="gs-card mb-4" aria-label="Daily attendance">

@@ -75,6 +75,7 @@
             <a href="/accounts/password/">Change password</a>
           <% } else if(can('editor_jobs.view')&&!can('editor_jobs.manage')&&!can('applications.approve')){ %>
             <a href="/editor-jobs/">My Job Cards / ജോബ് കാർഡുകൾ</a>
+            <a href="/editor-jobs/reports/">Reports / റിപ്പോർട്ടുകൾ</a>
             <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
             <a href="/accounts/password/">Change password</a>
           <% } else { %>
