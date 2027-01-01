@@ -109,14 +109,14 @@
       <button class="gs-btn gs-btn-lime">Assign job card</button>
     </form>
 
-    <details class="gs-review-card mt-4 mb-0"<%= !segments.length ? ' open' : '' %>>
+    <details id="segments" class="gs-review-card mt-4 mb-0"<%= segmentsOpen ? ' open' : '' %>>
       <summary class="fw-bold">Record / manage segments (<%= segments.length %>)</summary>
       <p class="gs-muted-note mt-2 mb-3">Add programme segments here so they appear in the Segment dropdown when assigning job cards.</p>
       <form method="post" action="/editor-jobs/segments/" class="d-flex flex-wrap gap-2 align-items-end mb-3">
         <input type="hidden" name="csrf" value="<%= csrf %>">
         <div class="flex-grow-1">
           <label for="new-segment-name">New segment name</label>
-          <input class="form-control" id="new-segment-name" name="name" maxlength="120" required placeholder="e.g. Gramasabha, Janakeeya Vikasanam, News Bulletin">
+          <input class="form-control" id="new-segment-name" name="name" maxlength="120" required<%= focusSegmentInput ? ' autofocus' : '' %> placeholder="e.g. Gramasabha, Janakeeya Vikasanam, News Bulletin">
         </div>
         <button class="gs-btn gs-btn-navy">Add segment</button>
       </form>

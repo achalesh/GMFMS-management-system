@@ -75,6 +75,8 @@ export function editorJobRoutes(db){
    rows:filtered,
    summary,
    segments,
+   segmentsOpen:req.query.segments==='open'||!segments.length,
+   focusSegmentInput:req.query.segments==='open',
    editors,
    newsItems,
    canManage,
@@ -104,14 +106,14 @@ export function editorJobRoutes(db){
    );
    await auditChange(db,req.session.userId,'editor_segment.added',id,name,{name});
   }
-  res.redirect('/editor-jobs/');
+  res.redirect('/editor-jobs/?segments=open#segments');
  });
 
  r.post('/editor-jobs/segments/:id/delete/',async(req,res)=>{
   if(!can(res.locals.user,'editor_jobs.manage'))throw new FormError('Access denied.',403);
   await db.run('UPDATE gmf_editor_segments SET active=0 WHERE id=?',[req.params.id]);
   await auditChange(db,req.session.userId,'editor_segment.deleted',req.params.id,'Segment removed.',{});
-  res.redirect('/editor-jobs/');
+  res.redirect('/editor-jobs/?segments=open#segments');
  });
 
  r.post('/editor-jobs/',async(req,res)=>{
