@@ -20,39 +20,41 @@
         <h2 class="h6 fw-bold mb-0">Attendance / അറ്റൻഡൻസ് (<%= todayStr %>)</h2>
         <% if (myAttendance.isPunchedIn) { %>
           <span class="gs-status-pill is-approved">Punched In · <%= myAttendance.openPunchTime %></span>
-        <% } else if (myAttendance.sessions.length) { %>
-          <span class="gs-status-pill is-submitted">Punched Out · <%= myAttendance.totalDuration %> today</span>
+        <% } else if (myAttendance.dayCompleted) { %>
+          <span class="gs-status-pill is-submitted">Attendance Completed · <%= myAttendance.totalDuration %></span>
         <% } else { %>
           <span class="gs-status-pill is-warn">Not Punched In</span>
         <% } %>
       </div>
       <p class="gs-muted-note mb-0">
         <% if (myAttendance.isPunchedIn) { %>
-          Currently on shift since <strong><%= myAttendance.openPunchTime %></strong> IST. Total today: <strong><%= myAttendance.totalDuration %></strong>.
-        <% } else if (myAttendance.sessions.length) { %>
-          Completed <strong><%= myAttendance.sessions.length %></strong> session(s) today. Total worked: <strong><%= myAttendance.totalDuration %></strong>.
+          On shift since <strong><%= myAttendance.openPunchTime %></strong> IST · Total: <strong><%= myAttendance.totalDuration %></strong> (1 Punch-In &amp; 1 Punch-Out allowed per day).
+        <% } else if (myAttendance.dayCompleted) { %>
+          Punched in <strong><%= myAttendance.inTime %></strong> → out <strong><%= myAttendance.outTime %></strong> IST (<strong><%= myAttendance.totalDuration %></strong>). Only 1 Punch-In &amp; 1 Punch-Out are allowed per day.
         <% } else { %>
-          Mark your attendance by clicking <strong>Punch In</strong> when you start work.
+          Mark your attendance by clicking <strong>Punch In</strong> when you start work (1 Punch-In &amp; 1 Punch-Out per day).
         <% } %>
       </p>
     </div>
 
-    <form method="post" action="/editor-jobs/attendance/<%= myAttendance.isPunchedIn ? 'punch-out' : 'punch-in' %>/" class="d-flex flex-wrap align-items-center gap-2">
-      <input type="hidden" name="csrf" value="<%= csrf %>">
-      <input class="form-control" name="note" maxlength="200" placeholder="<%= myAttendance.isPunchedIn ? 'Exit remark (optional)' : 'Shift note (optional)' %>">
-      <% if (myAttendance.isPunchedIn) { %>
-        <button class="gs-btn gs-btn-danger">Punch Out / പഞ്ച്-ഔട്ട്</button>
-      <% } else { %>
-        <button class="gs-btn gs-btn-lime">Punch In / പഞ്ച്-ഇൻ</button>
-      <% } %>
-    </form>
+    <% if (!myAttendance.dayCompleted) { %>
+      <form method="post" action="/editor-jobs/attendance/<%= myAttendance.isPunchedIn ? 'punch-out' : 'punch-in' %>/" class="d-flex flex-wrap align-items-center gap-2">
+        <input type="hidden" name="csrf" value="<%= csrf %>">
+        <input class="form-control" name="note" maxlength="200" placeholder="<%= myAttendance.isPunchedIn ? 'Exit remark (optional)' : 'Shift note (optional)' %>">
+        <% if (myAttendance.isPunchedIn) { %>
+          <button class="gs-btn gs-btn-danger">Punch Out / പഞ്ച്-ഔട്ട്</button>
+        <% } else { %>
+          <button class="gs-btn gs-btn-lime">Punch In / പഞ്ച്-ഇൻ</button>
+        <% } %>
+      </form>
+    <% } %>
   </div>
 
-  <% if (myAttendance.sessions.length) { %>
-    <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
-      <% myAttendance.sessions.forEach(s => { %>
-        <span class="gs-badge gs-badge-optional"><%= s.inTime %> → <%= s.outTime %> (<%= s.duration %>)</span>
-      <% }) %>
+  <% if (myAttendance.isPunchedIn && staleJobs && staleJobs.length) { %>
+    <div class="gs-alert gs-alert-warn mt-3 mb-0" role="alert">
+      <strong>പഞ്ച്-ഔട്ടിന് മുൻപ് ശ്രദ്ധിക്കുക:</strong> ഇന്ന് ഇതുവരെ അപ്‌ഡേറ്റ് ചെയ്യാത്ത <strong><%= staleJobs.length %></strong> ജോബ് കാർഡ്(കൾ) ഉണ്ട് —
+      <%= staleJobs.map(s => s.title + (s.part_label ? ' (' + s.part_label + ')' : '')).join(', ') %>.
+      ദയവായി കാർഡിൽ ക്ലിക്ക് ചെയ്ത് സ്റ്റാറ്റസ് / പ്രോഗ്രസ് അപ്‌ഡേറ്റ് ചെയ്ത ശേഷം പഞ്ച്-ഔട്ട് ചെയ്യുക.
     </div>
   <% } %>
 </section>
@@ -240,85 +242,95 @@
   <% if (!rows.length) { %>
     <div class="gs-empty-state">No editing job cards match this view.</div>
   <% } else { %>
-    <div class="d-grid gap-3">
+    <div class="d-grid gap-2">
       <% rows.forEach(j => { %>
-        <article class="gs-review-card mb-0">
-          <div class="gs-review-card-head">
-            <div>
+        <details class="gs-review-card mb-0">
+          <summary class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="gs-badge <%= j.priority === 'URGENT' ? 'gs-badge-required' : (j.priority === 'HIGH' ? 'gs-badge-warn' : 'gs-badge-optional') %>"><%= jobPriorities[j.priority] || j.priority %></span>
               <span class="gs-status-pill <%= j.status === 'COMPLETED' ? 'is-approved' : (j.status === 'REVIEW' ? 'is-warn' : (j.status === 'IN_PROGRESS' ? 'is-submitted' : '')) %>"><%= jobStatuses[j.status] || j.status %></span>
-              <span class="gs-badge <%= j.priority === 'URGENT' ? 'gs-badge-required' : (j.priority === 'HIGH' ? 'gs-badge-warn' : 'gs-badge-optional') %> ms-1"><%= jobPriorities[j.priority] || j.priority %></span>
               <% if (j.segment_name) { %>
-                <span class="gs-badge gs-badge-optional ms-1"><%= j.segment_name %></span>
+                <span class="gs-badge gs-badge-optional"><%= j.segment_name %></span>
               <% } %>
               <% if (j.due_date === todayStr && j.status !== 'COMPLETED') { %>
-                <span class="gs-status-pill is-warn ms-1">TODAY</span>
+                <span class="gs-status-pill is-warn">TODAY</span>
               <% } %>
-              <h3 class="h6 fw-bold mt-2 mb-1"><%= j.title %><% if (j.part_label) { %> <span class="gs-muted-note fw-normal">— <%= j.part_label %></span><% } %></h3>
+              <strong class="ms-1"><%= j.title %><% if (j.part_label) { %> <span class="gs-muted-note fw-normal">— <%= j.part_label %></span><% } %></strong>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-3 small gs-muted-note m-0">
+              <span><strong><%= j.editor_name || '—' %></strong></span>
+              <span>Due: <strong><%= j.due_date %></strong></span>
+              <span class="fw-bold"><%= Number(j.progress) || 0 %>%</span>
+            </div>
+          </summary>
+
+          <div class="mt-3 pt-3 border-top">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
               <p class="gs-muted-note mb-0">
                 Editor: <strong><%= j.editor_name || '—' %></strong>
                 · Due: <strong><%= j.due_date %></strong>
                 <% if (j.assigned_by_name) { %>· Assigned by <%= j.assigned_by_name %><% } %>
               </p>
+              <% if (canManage) { %>
+                <form method="post" action="/editor-jobs/<%= j.id %>/delete/">
+                  <input type="hidden" name="csrf" value="<%= csrf %>">
+                  <button class="gs-btn-xs gs-btn-xs-ghost">Remove</button>
+                </form>
+              <% } %>
             </div>
-            <% if (canManage) { %>
-              <form method="post" action="/editor-jobs/<%= j.id %>/delete/">
-                <input type="hidden" name="csrf" value="<%= csrf %>">
-                <button class="gs-btn-xs gs-btn-xs-ghost">Remove</button>
-              </form>
+
+            <% if (j.video_path) { %>
+              <div class="d-flex flex-wrap align-items-center gap-2 my-2">
+                <code id="job-path-<%= j.id %>" class="px-2 py-1 rounded border text-break flex-grow-1"><%= j.video_path %></code>
+                <button type="button" class="gs-btn-xs gs-btn-xs-navy" data-copy-target="job-path-<%= j.id %>">Copy path</button>
+              </div>
             <% } %>
+
+            <% if (j.news_id) { %>
+              <p class="mb-2">
+                Linked story:
+                <a class="fw-semibold" href="/news/<%= j.news_id %>/"><%= j.news_number || 'View' %> — <%= j.news_heading || 'Open story & download media' %></a>
+              </p>
+            <% } %>
+
+            <% if (j.instructions) { %>
+              <p class="mb-2"><strong>Instructions:</strong> <%= j.instructions %></p>
+            <% } %>
+
+            <div class="mb-3">
+              <div class="d-flex justify-content-between small mb-1">
+                <span class="fw-semibold">Progress</span>
+                <span><%= Number(j.progress) || 0 %>%</span>
+              </div>
+              <progress class="w-100" max="100" value="<%= Number(j.progress) || 0 %>" aria-label="Job progress"><%= Number(j.progress) || 0 %>%</progress>
+            </div>
+
+            <form method="post" action="/editor-jobs/<%= j.id %>/update/">
+              <input type="hidden" name="csrf" value="<%= csrf %>">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-3">
+                  <label for="status-<%= j.id %>">Status</label>
+                  <select class="form-select" id="status-<%= j.id %>" name="status">
+                    <% Object.entries(jobStatuses).forEach(([k,v]) => { %>
+                      <option value="<%= k %>" <%= j.status === k ? 'selected' : '' %>><%= v %></option>
+                    <% }) %>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label for="prog-<%= j.id %>">Progress (%)</label>
+                  <input class="form-control" id="prog-<%= j.id %>" name="progress" type="number" min="0" max="100" step="5" value="<%= Number(j.progress) || 0 %>">
+                </div>
+                <div class="col-md-5">
+                  <label for="notes-<%= j.id %>">Editor notes</label>
+                  <input class="form-control" id="notes-<%= j.id %>" name="editor_notes" maxlength="2000" value="<%= j.editor_notes || '' %>" placeholder="Output path, status remark...">
+                </div>
+                <div class="col-md-2">
+                  <button class="gs-btn gs-btn-navy w-100">Save update</button>
+                </div>
+              </div>
+            </form>
           </div>
-
-          <% if (j.video_path) { %>
-            <div class="d-flex flex-wrap align-items-center gap-2 my-2">
-              <code id="job-path-<%= j.id %>" class="px-2 py-1 rounded border text-break flex-grow-1"><%= j.video_path %></code>
-              <button type="button" class="gs-btn-xs gs-btn-xs-navy" data-copy-target="job-path-<%= j.id %>">Copy path</button>
-            </div>
-          <% } %>
-
-          <% if (j.news_id) { %>
-            <p class="mb-2">
-              Linked story:
-              <a class="fw-semibold" href="/news/<%= j.news_id %>/"><%= j.news_number || 'View' %> — <%= j.news_heading || 'Open story & download media' %></a>
-            </p>
-          <% } %>
-
-          <% if (j.instructions) { %>
-            <p class="mb-2"><strong>Instructions:</strong> <%= j.instructions %></p>
-          <% } %>
-
-          <div class="mb-3">
-            <div class="d-flex justify-content-between small mb-1">
-              <span class="fw-semibold">Progress</span>
-              <span><%= Number(j.progress) || 0 %>%</span>
-            </div>
-            <progress class="w-100" max="100" value="<%= Number(j.progress) || 0 %>" aria-label="Job progress"><%= Number(j.progress) || 0 %>%</progress>
-          </div>
-
-          <form method="post" action="/editor-jobs/<%= j.id %>/update/">
-            <input type="hidden" name="csrf" value="<%= csrf %>">
-            <div class="row g-2 align-items-end">
-              <div class="col-md-3">
-                <label for="status-<%= j.id %>">Status</label>
-                <select class="form-select" id="status-<%= j.id %>" name="status">
-                  <% Object.entries(jobStatuses).forEach(([k,v]) => { %>
-                    <option value="<%= k %>" <%= j.status === k ? 'selected' : '' %>><%= v %></option>
-                  <% }) %>
-                </select>
-              </div>
-              <div class="col-md-2">
-                <label for="prog-<%= j.id %>">Progress (%)</label>
-                <input class="form-control" id="prog-<%= j.id %>" name="progress" type="number" min="0" max="100" step="5" value="<%= Number(j.progress) || 0 %>">
-              </div>
-              <div class="col-md-5">
-                <label for="notes-<%= j.id %>">Editor notes</label>
-                <input class="form-control" id="notes-<%= j.id %>" name="editor_notes" maxlength="2000" value="<%= j.editor_notes || '' %>" placeholder="Output path, status remark...">
-              </div>
-              <div class="col-md-2">
-                <button class="gs-btn gs-btn-navy w-100">Save update</button>
-              </div>
-            </div>
-          </form>
-        </article>
+        </details>
       <% }) %>
     </div>
   <% } %>

@@ -45,7 +45,7 @@ export function editorJobRoutes(db){
     LEFT JOIN gmf_users u ON u.id=j.assigned_to
     LEFT JOIN gmf_users a ON a.id=j.assigned_by
     LEFT JOIN gmf_news n ON n.id=j.news_id
-    ORDER BY CASE j.status WHEN 'IN_PROGRESS' THEN 1 WHEN 'PENDING' THEN 2 WHEN 'REVIEW' THEN 3 ELSE 4 END,
+    ORDER BY CASE WHEN j.status='COMPLETED' THEN 2 ELSE 1 END,
              CASE j.priority WHEN 'URGENT' THEN 1 WHEN 'HIGH' THEN 2 ELSE 3 END,
              j.due_date ASC, j.created_at DESC`
   );
@@ -67,18 +67,23 @@ export function editorJobRoutes(db){
    completed:visible.filter(j=>j.status==='COMPLETED').length,
   };
 
-  // Attendance for the signed-in user (today)
+  // Attendance for the signed-in user (today) — max 1 punch-in and 1 punch-out per day
   const myTodayRaw=await db.all(
    'SELECT * FROM gmf_editor_attendance WHERE user_id=? AND work_date=? ORDER BY punch_in_at DESC',
    [user.id,todayStr]
   );
   const now=Date.now();
-  const openPunch=myTodayRaw.find(p=>!p.punch_out_at)||null;
-  const workedMs=myTodayRaw.reduce((sum,p)=>sum+Math.max(0,(p.punch_out_at?Number(p.punch_out_at):now)-Number(p.punch_in_at)),0);
+  const todayRecord=myTodayRaw[0]||null;
+  const openPunch=todayRecord&&!todayRecord.punch_out_at?todayRecord:null;
+  const dayCompleted=Boolean(todayRecord&&todayRecord.punch_out_at);
+  const workedMs=todayRecord?Math.max(0,(todayRecord.punch_out_at?Number(todayRecord.punch_out_at):now)-Number(todayRecord.punch_in_at)):0;
   const myAttendance={
    isPunchedIn:Boolean(openPunch),
+   dayCompleted,
    openPunchTime:openPunch?formatTimeIST(openPunch.punch_in_at):'',
-   sessions:myTodayRaw.map(p=>({
+   inTime:todayRecord?formatTimeIST(todayRecord.punch_in_at):'',
+   outTime:todayRecord&&todayRecord.punch_out_at?formatTimeIST(todayRecord.punch_out_at):'',
+   sessions:myTodayRaw.slice(0,1).map(p=>({
     id:p.id,
     inTime:formatTimeIST(p.punch_in_at),
     outTime:p.punch_out_at?formatTimeIST(p.punch_out_at):'Active',
@@ -87,6 +92,12 @@ export function editorJobRoutes(db){
    })),
    totalDuration:formatDuration(workedMs),
   };
+
+  // Detect assigned active job cards not updated today (IST start of day)
+  const todayStartMs=new Date(`${todayStr}T00:00:00+05:30`).getTime();
+  const staleJobs=allRows
+   .filter(j=>j.assigned_to===user.id&&j.status!=='COMPLETED'&&Number(j.updated_at)<todayStartMs)
+   .map(j=>({id:j.id,title:j.title,part_label:j.part_label||'',priority:j.priority}));
 
   let editors=[];
   let newsItems=[];
@@ -124,6 +135,7 @@ export function editorJobRoutes(db){
    rows:filtered,
    summary,
    myAttendance,
+   staleJobs,
    attendanceLog,
    segments,
    segmentsOpen:req.query.segments==='open'||!segments.length,
@@ -143,8 +155,8 @@ export function editorJobRoutes(db){
   const user=res.locals.user;
   if(!can(user,'editor_jobs.view')&&!can(user,'editor_jobs.manage'))throw new FormError('Access denied.',403);
   const workDate=today();
-  const open=(await db.all('SELECT id FROM gmf_editor_attendance WHERE user_id=? AND punch_out_at IS NULL LIMIT 1',[user.id]))[0];
-  if(!open){
+  const existing=(await db.all('SELECT id FROM gmf_editor_attendance WHERE user_id=? AND work_date=? LIMIT 1',[user.id,workDate]))[0];
+  if(!existing){
    const id=randomUUID(),now=Date.now();
    const note=typeof req.body.note==='string'?req.body.note.trim().slice(0,500):'';
    await db.run(
@@ -159,7 +171,8 @@ export function editorJobRoutes(db){
  r.post('/editor-jobs/attendance/punch-out/',async(req,res)=>{
   const user=res.locals.user;
   if(!can(user,'editor_jobs.view')&&!can(user,'editor_jobs.manage'))throw new FormError('Access denied.',403);
-  const open=(await db.all('SELECT * FROM gmf_editor_attendance WHERE user_id=? AND punch_out_at IS NULL ORDER BY punch_in_at DESC LIMIT 1',[user.id]))[0];
+  const workDate=today();
+  const open=(await db.all('SELECT * FROM gmf_editor_attendance WHERE user_id=? AND work_date=? AND punch_out_at IS NULL ORDER BY punch_in_at DESC LIMIT 1',[user.id,workDate]))[0];
   if(open){
    const now=Date.now();
    const extraNote=typeof req.body.note==='string'?req.body.note.trim().slice(0,500):'';
