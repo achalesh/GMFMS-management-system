@@ -8,6 +8,18 @@ import {auditChange} from './administration.js';
 export const jobStatuses={PENDING:'Pending',IN_PROGRESS:'In Progress',REVIEW:'Ready for Review',COMPLETED:'Completed'};
 export const jobPriorities={NORMAL:'Normal',HIGH:'High',URGENT:'Urgent'};
 
+function formatTimeIST(ms){
+ if(!ms)return '—';
+ return new Date(Number(ms)).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',hour12:true});
+}
+
+function formatDuration(ms){
+ if(!ms||ms<=0)return '0m';
+ const mins=Math.floor(ms/60000);
+ const h=Math.floor(mins/60),m=mins%60;
+ return h>0?`${h}h ${m}m`:`${m}m`;
+}
+
 export function editorJobRoutes(db){
  const r=express.Router();
 
@@ -55,8 +67,30 @@ export function editorJobRoutes(db){
    completed:visible.filter(j=>j.status==='COMPLETED').length,
   };
 
+  // Attendance for the signed-in user (today)
+  const myTodayRaw=await db.all(
+   'SELECT * FROM gmf_editor_attendance WHERE user_id=? AND work_date=? ORDER BY punch_in_at DESC',
+   [user.id,todayStr]
+  );
+  const now=Date.now();
+  const openPunch=myTodayRaw.find(p=>!p.punch_out_at)||null;
+  const workedMs=myTodayRaw.reduce((sum,p)=>sum+Math.max(0,(p.punch_out_at?Number(p.punch_out_at):now)-Number(p.punch_in_at)),0);
+  const myAttendance={
+   isPunchedIn:Boolean(openPunch),
+   openPunchTime:openPunch?formatTimeIST(openPunch.punch_in_at):'',
+   sessions:myTodayRaw.map(p=>({
+    id:p.id,
+    inTime:formatTimeIST(p.punch_in_at),
+    outTime:p.punch_out_at?formatTimeIST(p.punch_out_at):'Active',
+    duration:formatDuration((p.punch_out_at?Number(p.punch_out_at):now)-Number(p.punch_in_at)),
+    note:p.note||'',
+   })),
+   totalDuration:formatDuration(workedMs),
+  };
+
   let editors=[];
   let newsItems=[];
+  let attendanceLog=[];
   if(canManage){
    editors=await db.all(
     `SELECT DISTINCT u.id,u.username,u.email FROM gmf_users u
@@ -69,11 +103,28 @@ export function editorJobRoutes(db){
      WHERE status IN ('SUBMITTED','APPROVED')
      ORDER BY updated_at DESC LIMIT 80`
    );
+   const rawLog=await db.all(
+    `SELECT a.*, u.username AS editor_name
+     FROM gmf_editor_attendance a
+     LEFT JOIN gmf_users u ON u.id=a.user_id
+     ORDER BY a.punch_in_at DESC LIMIT 60`
+   );
+   attendanceLog=rawLog.map(p=>({
+    editorName:p.editor_name||'—',
+    workDate:p.work_date,
+    inTime:formatTimeIST(p.punch_in_at),
+    outTime:p.punch_out_at?formatTimeIST(p.punch_out_at):'',
+    duration:formatDuration((p.punch_out_at?Number(p.punch_out_at):now)-Number(p.punch_in_at)),
+    active:!p.punch_out_at,
+    note:p.note||'',
+   }));
   }
 
   res.render('editor-jobs',{
    rows:filtered,
    summary,
+   myAttendance,
+   attendanceLog,
    segments,
    segmentsOpen:req.query.segments==='open'||!segments.length,
    focusSegmentInput:req.query.segments==='open',
@@ -86,6 +137,37 @@ export function editorJobRoutes(db){
    filters:{status:statusFilter,editor:editorFilter,segment:segmentFilter,due:dueFilter},
    error:'',
   });
+ });
+
+ r.post('/editor-jobs/attendance/punch-in/',async(req,res)=>{
+  const user=res.locals.user;
+  if(!can(user,'editor_jobs.view')&&!can(user,'editor_jobs.manage'))throw new FormError('Access denied.',403);
+  const workDate=today();
+  const open=(await db.all('SELECT id FROM gmf_editor_attendance WHERE user_id=? AND punch_out_at IS NULL LIMIT 1',[user.id]))[0];
+  if(!open){
+   const id=randomUUID(),now=Date.now();
+   const note=typeof req.body.note==='string'?req.body.note.trim().slice(0,500):'';
+   await db.run(
+    'INSERT INTO gmf_editor_attendance(id,user_id,work_date,punch_in_at,punch_out_at,note,created_at) VALUES (?,?,?,?,NULL,?,?)',
+    [id,user.id,workDate,now,note,now]
+   );
+   await auditChange(db,user.id,'editor_attendance.punch_in',id,`Punched in at ${formatTimeIST(now)}`,{work_date:workDate});
+  }
+  res.redirect('/editor-jobs/');
+ });
+
+ r.post('/editor-jobs/attendance/punch-out/',async(req,res)=>{
+  const user=res.locals.user;
+  if(!can(user,'editor_jobs.view')&&!can(user,'editor_jobs.manage'))throw new FormError('Access denied.',403);
+  const open=(await db.all('SELECT * FROM gmf_editor_attendance WHERE user_id=? AND punch_out_at IS NULL ORDER BY punch_in_at DESC LIMIT 1',[user.id]))[0];
+  if(open){
+   const now=Date.now();
+   const extraNote=typeof req.body.note==='string'?req.body.note.trim().slice(0,500):'';
+   const note=extraNote?(open.note?`${open.note} | ${extraNote}`:extraNote):open.note;
+   await db.run('UPDATE gmf_editor_attendance SET punch_out_at=?,note=? WHERE id=?',[now,note,open.id]);
+   await auditChange(db,user.id,'editor_attendance.punch_out',open.id,`Punched out at ${formatTimeIST(now)}`,{duration:formatDuration(now-Number(open.punch_in_at))});
+  }
+  res.redirect('/editor-jobs/');
  });
 
  r.post('/editor-jobs/segments/',async(req,res)=>{

@@ -2,11 +2,55 @@
 <section class="gs-page-head">
   <div>
     <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>STATE OFFICE EDITING DESK</p>
-    <h1>Editor Job Cards / ജോബ് കാർഡുകൾ</h1>
-    <p class="gs-page-sub"><%= canManage ? 'Assign daily editing job cards to in-house editors and track video progress.' : 'Your assigned daily editing jobs, file paths, and progress.' %></p>
+    <h1><%= canManage ? 'Editor Job Cards / ജോബ് കാർഡുകൾ' : 'Welcome, ' + user.username %></h1>
+    <p class="gs-page-sub"><%= canManage ? 'Assign daily editing job cards to in-house editors and track video progress & attendance.' : 'Your assigned editing job cards, daily attendance, file paths, and progress.' %></p>
   </div>
   <% if (canNews) { %>
     <a class="gs-btn gs-btn-navy" href="/news/">Open News desk &amp; downloads</a>
+  <% } %>
+</section>
+
+<section class="gs-card mb-4" aria-label="Daily attendance">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+        <h2 class="h6 fw-bold mb-0">Attendance / അറ്റൻഡൻസ് (<%= todayStr %>)</h2>
+        <% if (myAttendance.isPunchedIn) { %>
+          <span class="gs-status-pill is-approved">Punched In · <%= myAttendance.openPunchTime %></span>
+        <% } else if (myAttendance.sessions.length) { %>
+          <span class="gs-status-pill is-submitted">Punched Out · <%= myAttendance.totalDuration %> today</span>
+        <% } else { %>
+          <span class="gs-status-pill is-warn">Not Punched In</span>
+        <% } %>
+      </div>
+      <p class="gs-muted-note mb-0">
+        <% if (myAttendance.isPunchedIn) { %>
+          Currently on shift since <strong><%= myAttendance.openPunchTime %></strong> IST. Total today: <strong><%= myAttendance.totalDuration %></strong>.
+        <% } else if (myAttendance.sessions.length) { %>
+          Completed <strong><%= myAttendance.sessions.length %></strong> session(s) today. Total worked: <strong><%= myAttendance.totalDuration %></strong>.
+        <% } else { %>
+          Mark your attendance by clicking <strong>Punch In</strong> when you start work.
+        <% } %>
+      </p>
+    </div>
+
+    <form method="post" action="/editor-jobs/attendance/<%= myAttendance.isPunchedIn ? 'punch-out' : 'punch-in' %>/" class="d-flex flex-wrap align-items-center gap-2">
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <input class="form-control" name="note" maxlength="200" placeholder="<%= myAttendance.isPunchedIn ? 'Exit remark (optional)' : 'Shift note (optional)' %>">
+      <% if (myAttendance.isPunchedIn) { %>
+        <button class="gs-btn gs-btn-danger">Punch Out / പഞ്ച്-ഔട്ട്</button>
+      <% } else { %>
+        <button class="gs-btn gs-btn-lime">Punch In / പഞ്ച്-ഇൻ</button>
+      <% } %>
+    </form>
+  </div>
+
+  <% if (myAttendance.sessions.length) { %>
+    <div class="d-flex flex-wrap gap-2 mt-3 pt-3 border-top">
+      <% myAttendance.sessions.forEach(s => { %>
+        <span class="gs-badge gs-badge-optional"><%= s.inTime %> → <%= s.outTime %> (<%= s.duration %>)</span>
+      <% }) %>
+    </div>
   <% } %>
 </section>
 
@@ -276,4 +320,45 @@
     </div>
   <% } %>
 </section>
+
+<% if (canManage) { %>
+  <section class="gs-table-card mt-4">
+    <div class="gs-table-head">
+      <h2>Editor attendance log / അറ്റൻഡൻസ് റിപ്പോർട്ട്</h2>
+      <span class="gs-badge gs-badge-optional"><%= attendanceLog.length %></span>
+    </div>
+    <% if (!attendanceLog.length) { %>
+      <div class="gs-empty-state">No attendance records logged yet.</div>
+    <% } else { %>
+      <div class="table-responsive">
+        <table class="table gs-table">
+          <thead>
+            <tr>
+              <th>Editor</th>
+              <th>Date</th>
+              <th>Punch In (IST)</th>
+              <th>Punch Out (IST)</th>
+              <th>Duration</th>
+              <th>Status</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% attendanceLog.forEach(a => { %>
+              <tr>
+                <td><strong><%= a.editorName %></strong></td>
+                <td><%= a.workDate %></td>
+                <td><%= a.inTime %></td>
+                <td><%= a.outTime || '—' %></td>
+                <td><%= a.duration %></td>
+                <td><span class="gs-status-pill <%= a.active ? 'is-approved' : 'is-submitted' %>"><%= a.active ? 'Punched In' : 'Completed' %></span></td>
+                <td><%= a.note || '—' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+<% } %>
 <%- include('footer') %>

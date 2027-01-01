@@ -46,7 +46,7 @@
 
   <header class="gs-brand-header">
     <div class="gs-container gs-brand-grid">
-      <a class="gs-brand" href="<%= user ? (user.facilitator_id ? '/my/' : '/') : '/register/' %>">
+      <a class="gs-brand" href="<%= user ? (user.facilitator_id ? '/my/' : (can('editor_jobs.view')&&!can('editor_jobs.manage')&&!can('applications.approve') ? '/editor-jobs/' : '/')) : '/register/' %>">
         <span class="gs-brand-emblem">
           <img src="/static/img/gramaswaraj-logo.png" alt="Gramaswaraj logo">
         </span>
@@ -72,6 +72,10 @@
             <a href="/my/news/">My news / എന്റെ വാർത്തകൾ</a>
             <a href="/my/trainings/">My trainings / എന്റെ പരിശീലനങ്ങൾ</a>
             <a href="/my/announcements/">Notices / അറിയിപ്പുകൾ</a>
+            <a href="/accounts/password/">Change password</a>
+          <% } else if(can('editor_jobs.view')&&!can('editor_jobs.manage')&&!can('applications.approve')){ %>
+            <a href="/editor-jobs/">My Job Cards / ജോബ് കാർഡുകൾ</a>
+            <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
             <a href="/accounts/password/">Change password</a>
           <% } else { %>
             <a href="/">Dashboard</a>
