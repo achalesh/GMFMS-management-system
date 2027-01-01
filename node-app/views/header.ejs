@@ -50,7 +50,7 @@
 
   <header class="gs-brand-header">
     <div class="gs-container gs-brand-grid">
-      <a class="gs-brand" href="<%= user ? (user.facilitator_id ? '/my/' : (can('editor_jobs.view')&&!can('editor_jobs.manage')&&!can('applications.approve') ? '/editor-jobs/' : '/')) : '/register/' %>">
+      <a class="gs-brand" href="<%= user ? (user.facilitator_id ? '/my/' : (can('editor_jobs.view')&&!can('editor_jobs.manage')&&!can('applications.approve') ? '/editor-jobs/' : (can('shoots.log')&&!can('shoots.manage')&&!can('applications.approve') ? '/shoots/' : '/'))) : '/register/' %>">
         <span class="gs-brand-emblem">
           <img src="/static/img/gramaswaraj-logo.png" alt="Gramaswaraj logo">
         </span>
@@ -87,6 +87,7 @@
           <a href="/trainings/">Trainings / പരിശീലനങ്ങൾ</a>
           <a href="/announcements/">Notices</a>
           <a href="/editor-jobs/">Editor Jobs / ജോബ് കാർഡുകൾ</a>
+          <a href="/shoots/">Shoot Log / ഷൂട്ട് ലോഗ്</a>
           <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
 
           <span class="gs-sidebar-label">System</span>
@@ -113,7 +114,11 @@
             <% } else if(can('editor_jobs.view')&&!can('editor_jobs.manage')&&!can('applications.approve')){ %>
               <a href="/editor-jobs/">My Job Cards / ജോബ് കാർഡുകൾ</a>
               <a href="/editor-jobs/reports/">Reports / റിപ്പോർട്ടുകൾ</a>
+              <a href="/shoots/">Shoot Log / ഷൂട്ട് ലോഗ്</a>
               <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
+              <a href="/accounts/password/">Change password</a>
+            <% } else if(can('shoots.log')&&!can('shoots.manage')&&!can('applications.approve')){ %>
+              <a href="/shoots/">Shoot Log / ഷൂട്ട് ലോഗ്</a>
               <a href="/accounts/password/">Change password</a>
             <% } else { %>
               <a href="/">Dashboard</a>
@@ -124,6 +129,7 @@
               <a href="/trainings/">Trainings / പരിശീലനങ്ങൾ</a>
               <% if(can('trainings.manage')||can('accounts.manage')){ %><a href="/announcements/">Notices</a><% } %>
               <% if(can('editor_jobs.view')||can('editor_jobs.manage')){ %><a href="/editor-jobs/">Editor Jobs / ജോബ് കാർഡുകൾ</a><% } %>
+              <% if(can('shoots.view')||can('shoots.log')||can('shoots.manage')){ %><a href="/shoots/">Shoot Log / ഷൂട്ട് ലോഗ്</a><% } %>
               <% if(canNews){ %><a href="/news/">News desk / വാർത്തകൾ</a><% } %>
               <a href="/accounts/password/">Change password</a>
               <% if(can('accounts.manage')||can('organization.change')||can('system.change')||can('audit.view')){ %>

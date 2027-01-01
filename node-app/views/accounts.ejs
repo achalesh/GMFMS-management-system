@@ -28,7 +28,8 @@
           <tr><td><strong>Manager</strong></td><td>Application review and approval, facilitator updates, cards, reports, training and news review</td><td>State, district or block</td></tr>
           <tr><td><strong>District Coordinator</strong></td><td>Review applications and news; manage district training, assignments and attendance. No application approval, card issuance, report export or administration.</td><td>District only</td></tr>
           <tr><td><strong>Editor</strong></td><td>Review news and request changes; view dashboard, facilitators, locations and training</td><td>State, district or block</td></tr>
-          <tr><td><strong>In-House Editor</strong></td><td>State-office editor: view and download all facilitator news, videos and media; view assigned editing job cards and update progress/notes</td><td>State only</td></tr>
+          <tr><td><strong>In-House Editor</strong></td><td>State-office editor: view and download all facilitator news, videos and media; view assigned editing job cards, shoot footage logs, and update progress/notes</td><td>State only</td></tr>
+          <tr><td><strong>Cameraman</strong></td><td>State-office cameraman: record shoot details, locations, gear used, clips and footage paths; track own shoot logs</td><td>State only</td></tr>
           <tr><td><strong>User</strong></td><td>Read only dashboard, facilitator, location and training access; no application review or news desk</td><td>State, district or block</td></tr>
           <tr><td><strong>Super Admin</strong></td><td>All administration, accounts, roles and application deletion</td><td>State</td></tr>
           <tr><td><strong>State Admin</strong></td><td>Approval, facilitators, cards, reports, training, news, organization settings and audit</td><td>State</td></tr>
@@ -111,7 +112,7 @@
           <input type="hidden" name="user_id" value="<%= account.id %>">
           <input type="hidden" name="revision" value="<%= account.revision %>">
           <div class="report-filters mb-3">
-            <label>Role<select class="form-select" name="role"><% roles.forEach(role => { %><option value="<%= role %>"><%= ({ADMIN:"Admin",MANAGER:"Manager",EDITOR:"Editor",INHOUSE_EDITOR:"In-House Editor (State Office)",USER:"User",DISTRICT_COORDINATOR:"District Coordinator"})[role]||role+" (legacy specialist)" %></option><% }) %></select></label>
+            <label>Role<select class="form-select" name="role"><% roles.forEach(role => { %><option value="<%= role %>"><%= ({ADMIN:"Admin",MANAGER:"Manager",EDITOR:"Editor",INHOUSE_EDITOR:"In-House Editor (State Office)",CAMERAMAN:"Cameraman (State Office)",USER:"User",DISTRICT_COORDINATOR:"District Coordinator"})[role]||role+" (legacy specialist)" %></option><% }) %></select></label>
             <label>Scope<select class="form-select" name="scope"><option>STATE</option><option>DISTRICT</option><option>BLOCK</option></select></label>
             <label>District<select class="form-select" name="district"><option value="">None (state scope)</option><% districts.forEach(d => { %><option value="<%= d.code %>"><%= d.name %></option><% }) %></select></label>
             <label>Block<select class="form-select" name="block"><option value="">None (state / district scope)</option><% blocks.forEach(b => { %><option data-district="<%= b.district_code %>" value="<%= b.code %>"><%= b.name %> — <%= b.district_code %></option><% }) %></select></label>

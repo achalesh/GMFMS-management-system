@@ -1,0 +1,233 @@
+<%- include('header') %>
+<section class="gs-page-head">
+  <div>
+    <p class="gs-eyebrow"><span class="gs-eyebrow-dot" aria-hidden="true"></span>CAMERA &amp; FIELD PRODUCTION</p>
+    <h1>Shoot Log / ഷൂട്ട് ലോഗ്</h1>
+    <p class="gs-page-sub"><%= canManage ? 'Track all cameraman shoots, locations, camera gear, and footage paths.' : (canLog ? 'Record your shoot details, locations, equipment, and footage paths.' : 'View logged shoot details and copy raw footage paths for editing.') %></p>
+  </div>
+</section>
+
+<section class="gs-kpi-grid mb-4" aria-label="Shoot summary">
+  <div class="gs-kpi-card">
+    <p class="gs-kpi-label">Today's Shoots</p>
+    <p class="gs-kpi-value"><%= summary.today %></p>
+  </div>
+  <div class="gs-kpi-card">
+    <p class="gs-kpi-label">Scheduled</p>
+    <p class="gs-kpi-value"><%= summary.scheduled %></p>
+  </div>
+  <div class="gs-kpi-card">
+    <p class="gs-kpi-label">Shot Completed</p>
+    <p class="gs-kpi-value"><%= summary.shot %></p>
+  </div>
+  <div class="gs-kpi-card">
+    <p class="gs-kpi-label">Transferred / In Edit</p>
+    <p class="gs-kpi-value"><%= summary.transferred %></p>
+  </div>
+</section>
+
+<% if (canLog || canManage) { %>
+  <section class="gs-card mb-4">
+    <h2 class="h5 fw-bold mb-3">Record shoot details / ഷൂട്ട് വിവരങ്ങൾ ചേർക്കുക</h2>
+    <form method="post" action="/shoots/">
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <div class="row g-3 mb-3">
+        <div class="col-md-3">
+          <label for="shoot-segment">Segment</label>
+          <select class="form-select" id="shoot-segment" name="segment_name">
+            <option value="">— Select segment —</option>
+            <% segments.forEach(seg => { %>
+              <option value="<%= seg.name %>"><%= seg.name %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label for="shoot-title">Shoot title *</label>
+          <input class="form-control" id="shoot-title" name="title" maxlength="200" required placeholder="e.g. Gramasabha Coverage — Nedumangad">
+        </div>
+        <div class="col-md-3">
+          <label for="shoot-date">Shoot date *</label>
+          <input class="form-control" id="shoot-date" name="shoot_date" type="date" value="<%= todayStr %>" required>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <label for="shoot-location">Location / Panchayat</label>
+          <input class="form-control" id="shoot-location" name="location" maxlength="200" placeholder="e.g. Nedumangad GP, Thiruvananthapuram">
+        </div>
+        <div class="col-md-4">
+          <label for="shoot-gear">Camera / equipment used</label>
+          <input class="form-control" id="shoot-gear" name="camera_gear" maxlength="200" placeholder="e.g. Sony FX3, 24-70mm, Wireless Mic">
+        </div>
+        <div class="col-md-4">
+          <label for="shoot-clips">Clips / duration info</label>
+          <input class="form-control" id="shoot-clips" name="clips_info" maxlength="150" placeholder="e.g. 18 clips, ~42 min, Card A">
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-<%= canManage ? '5' : '8' %>">
+          <label for="shoot-path">Footage / file path (NAS, Hard disk, Drive)</label>
+          <input class="form-control" id="shoot-path" name="footage_path" maxlength="500" placeholder="e.g. \\NAS\Raw\2027-01\Shoot-001">
+        </div>
+        <div class="col-md-<%= canManage ? '3' : '4' %>">
+          <label for="shoot-status">Status</label>
+          <select class="form-select" id="shoot-status" name="status">
+            <% Object.entries(shootStatuses).forEach(([k,v]) => { %>
+              <option value="<%= k %>" <%= k === 'SHOT' ? 'selected' : '' %>><%= v %></option>
+            <% }) %>
+          </select>
+        </div>
+        <% if (canManage) { %>
+          <div class="col-md-4">
+            <label for="shoot-cam">Cameraman</label>
+            <select class="form-select" id="shoot-cam" name="cameraman_id">
+              <option value="">Myself (<%= user.username %>)</option>
+              <% cameramen.forEach(c => { %>
+                <option value="<%= c.id %>"><%= c.username %><%= c.email ? ' (' + c.email + ')' : '' %></option>
+              <% }) %>
+            </select>
+          </div>
+        <% } %>
+      </div>
+
+      <div class="gs-field-group">
+        <label for="shoot-notes">Notes / remarks</label>
+        <textarea class="form-control" id="shoot-notes" name="notes" maxlength="2000" rows="2" placeholder="B-roll details, interviews captured, audio remarks..."></textarea>
+      </div>
+
+      <button class="gs-btn gs-btn-lime">Save shoot log</button>
+    </form>
+  </section>
+<% } %>
+
+<section class="gs-card mb-4">
+  <form method="get" action="/shoots/" class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label for="f-seg">Segment</label>
+      <select class="form-select" id="f-seg" name="segment">
+        <option value="">All segments</option>
+        <% segments.forEach(seg => { %>
+          <option value="<%= seg.name %>" <%= filters.segment === seg.name ? 'selected' : '' %>><%= seg.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label for="f-status">Status</label>
+      <select class="form-select" id="f-status" name="status">
+        <option value="">All statuses</option>
+        <% Object.entries(shootStatuses).forEach(([k,v]) => { %>
+          <option value="<%= k %>" <%= filters.status === k ? 'selected' : '' %>><%= v %></option>
+        <% }) %>
+      </select>
+    </div>
+    <% if (canViewAll) { %>
+      <div class="col-md-3">
+        <label for="f-cam">Cameraman</label>
+        <select class="form-select" id="f-cam" name="cameraman">
+          <option value="">All cameramen</option>
+          <% cameramen.forEach(c => { %>
+            <option value="<%= c.id %>" <%= filters.cameraman === c.id ? 'selected' : '' %>><%= c.username %></option>
+          <% }) %>
+        </select>
+      </div>
+    <% } %>
+    <div class="col-md-2">
+      <label for="f-date">Date</label>
+      <input class="form-control" id="f-date" name="date" type="date" value="<%= filters.date %>">
+    </div>
+    <div class="col-md-2 d-flex gap-2">
+      <button class="gs-btn gs-btn-navy">Filter</button>
+      <a class="gs-btn gs-btn-ghost" href="/shoots/">Reset</a>
+    </div>
+  </form>
+</section>
+
+<section class="gs-table-card">
+  <div class="gs-table-head">
+    <h2>Recorded shoots</h2>
+    <span class="gs-badge gs-badge-optional"><%= rows.length %></span>
+  </div>
+
+  <% if (!rows.length) { %>
+    <div class="gs-empty-state">No shoot records match this view.</div>
+  <% } else { %>
+    <div class="d-grid gap-2">
+      <% rows.forEach(s => { %>
+        <details class="gs-review-card mb-0">
+          <summary class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <span class="gs-status-pill <%= s.status === 'IN_EDIT' || s.status === 'TRANSFERRED' ? 'is-approved' : (s.status === 'SHOT' ? 'is-submitted' : 'is-warn') %>"><%= shootStatuses[s.status] || s.status %></span>
+              <% if (s.segment_name) { %>
+                <span class="gs-badge gs-badge-optional"><%= s.segment_name %></span>
+              <% } %>
+              <strong><%= s.title %></strong>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-3 small gs-muted-note m-0">
+              <% if (s.location) { %><span><%= s.location %></span><% } %>
+              <span><strong><%= s.cameraman_name || '—' %></strong></span>
+              <span><%= s.shoot_date %></span>
+            </div>
+          </summary>
+
+          <div class="mt-3 pt-3 border-top">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+              <div class="small">
+                <% if (s.location) { %><p class="mb-1"><strong>Location:</strong> <%= s.location %></p><% } %>
+                <% if (s.camera_gear) { %><p class="mb-1"><strong>Camera / Gear:</strong> <%= s.camera_gear %></p><% } %>
+                <% if (s.clips_info) { %><p class="mb-1"><strong>Clips / Duration:</strong> <%= s.clips_info %></p><% } %>
+                <% if (s.notes) { %><p class="mb-1"><strong>Notes:</strong> <%= s.notes %></p><% } %>
+              </div>
+              <% if (canManage || s.cameraman_id === user.id) { %>
+                <form method="post" action="/shoots/<%= s.id %>/delete/">
+                  <input type="hidden" name="csrf" value="<%= csrf %>">
+                  <button class="gs-btn-xs gs-btn-xs-ghost">Remove</button>
+                </form>
+              <% } %>
+            </div>
+
+            <% if (s.footage_path) { %>
+              <div class="d-flex flex-wrap align-items-center gap-2 my-2">
+                <code id="shoot-path-<%= s.id %>" class="px-2 py-1 rounded border text-break flex-grow-1"><%= s.footage_path %></code>
+                <button type="button" class="gs-btn-xs gs-btn-xs-navy" data-copy-target="shoot-path-<%= s.id %>">Copy path</button>
+              </div>
+            <% } %>
+
+            <% if (canManage || s.cameraman_id === user.id) { %>
+              <form method="post" action="/shoots/<%= s.id %>/update/" class="mt-3">
+                <input type="hidden" name="csrf" value="<%= csrf %>">
+                <div class="row g-2 align-items-end">
+                  <div class="col-md-3">
+                    <label for="st-<%= s.id %>">Status</label>
+                    <select class="form-select" id="st-<%= s.id %>" name="status">
+                      <% Object.entries(shootStatuses).forEach(([k,v]) => { %>
+                        <option value="<%= k %>" <%= s.status === k ? 'selected' : '' %>><%= v %></option>
+                      <% }) %>
+                    </select>
+                  </div>
+                  <div class="col-md-3">
+                    <label for="fp-<%= s.id %>">Footage path</label>
+                    <input class="form-control" id="fp-<%= s.id %>" name="footage_path" maxlength="500" value="<%= s.footage_path || '' %>">
+                  </div>
+                  <div class="col-md-2">
+                    <label for="cl-<%= s.id %>">Clips / duration</label>
+                    <input class="form-control" id="cl-<%= s.id %>" name="clips_info" maxlength="150" value="<%= s.clips_info || '' %>">
+                  </div>
+                  <div class="col-md-2">
+                    <label for="nt-<%= s.id %>">Notes</label>
+                    <input class="form-control" id="nt-<%= s.id %>" name="notes" maxlength="2000" value="<%= s.notes || '' %>">
+                  </div>
+                  <div class="col-md-2">
+                    <button class="gs-btn gs-btn-navy w-100">Save update</button>
+                  </div>
+                </div>
+              </form>
+            <% } %>
+          </div>
+        </details>
+      <% }) %>
+    </div>
+  <% } %>
+</section>
+<%- include('footer') %>
